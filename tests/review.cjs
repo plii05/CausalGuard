@@ -1,0 +1,20 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),cp=require('child_process');
+process.chdir(require('node:path').join(__dirname,'../web'));
+const temp=fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'exp-review-'));
+const configFile=require('node:path').join(temp,'experiment.yaml');
+const src=['engine','config','methods','decision','discovery','workflow'].map(n=>fs.readFileSync(n+'.js','utf8')).join('\n');
+vm.runInNewContext(src+`
+const d=readCSV(csv), c={unit:0,arm:1,y:4,base:2,seg:3},s={den:-1,winsor:false,exposure:9,day:10,direction:'up',min:'0.02',guards:[{column:5,direction:'down',tolerance:.01}],model:'t',features:[2,3]};
+const k=exportConfig(d.head,c,.5,s,{mde:.02,daily_users:1000});const cfg=parseConfig(yamlText(k)),map=fromConfig(d,cfg),r=review(d,c,.5,s);
+assert.equal(r.business.status,'isolate');assert.equal(r.business.family_size,2);
+assert.equal(r.exposure.status,'estimated');assert(r.trend.points.length===14);
+const v=r.discovery.leaves.find(v=>v.audit_ids);assert(v);const f=segmentFile(v);assert(f.sql_where.startsWith('WHERE '));assert.equal(f.validation_user_ids.length,v.counts[0]+v.counts[1]);assert(!JSON.stringify(r).includes('audit_ids'));
+const risk=review(d,{...c,y:8},.5,{...s,winsor:true});
+assert(risk.winsor.reduction>0&&risk.discovery.p99_discovery_cutoff>0);
+const weak={...d,rows:d.rows.map(row=>{const a=row.slice();a[9]='0';return a})};assert.equal(review(weak,c,.5,s).exposure.status,'weak');
+const same=review(d,c,.05,s);assert(same.srm&&!same.exposure&&same.business.status==='blocked');
+const trend={...d,rows:d.rows.map((row,i)=>{const a=row.slice();a[4]=String((+a[10]<=7?+a[1]*3:0)+(i%3));return a})};assert.equal(review(trend,c,.5,s).trend.attenuation,true);
+fs.writeFileSync(configFile,yamlText(k));const cli=JSON.parse(cp.execFileSync(process.execPath,['exp-review.cjs','run','example.csv','--config',configFile],{encoding:'utf8'}));assert.equal(JSON.stringify(cli.effects),JSON.stringify(r.effects));assert.equal(JSON.stringify(cli.business),JSON.stringify(r.business));assert.equal(JSON.stringify(cli.discovery),JSON.stringify(r.discovery));
+console.log({status:r.business.status,cap:risk.winsor.reduction,ids:f.validation_user_ids.length,cli:'matched'});
+`,{csv:fs.readFileSync('example.csv','utf8'),L:(z,e)=>e,console,fs,assert,cp,process,configFile})
+fs.rmSync(temp,{recursive:true});

@@ -1,0 +1,176 @@
+{
+  "health": {
+    "counts": [
+      11970,
+      12030
+    ],
+    "expected": [
+      12000.0,
+      12000.0
+    ],
+    "chi2": 0.15,
+    "p_value": 0.6985353583033387,
+    "srm": false,
+    "balance": [
+      {
+        "feature": "prior_active",
+        "smd": 0.0025195154502626856,
+        "flagged": false
+      },
+      {
+        "feature": "tier=premium",
+        "smd": -0.0012312915168597837,
+        "flagged": false
+      },
+      {
+        "feature": "tier=standard",
+        "smd": 0.0012312915168598533,
+        "flagged": false
+      }
+    ]
+  },
+  "status": "analyzed",
+  "simpson": {
+    "crude": -0.008000466669583428,
+    "standardized": -0.008046796193091637,
+    "strict_reversal": false,
+    "levels": [
+      {
+        "level": "standard",
+        "n": [
+          9595,
+          9649
+        ],
+        "effect": 0.029410062878748033
+      },
+      {
+        "level": "premium",
+        "n": [
+          2375,
+          2381
+        ],
+        "effect": -0.15960688786224275
+      }
+    ]
+  },
+  "metadata": {
+    "version": "0.2.0",
+    "seed": 42,
+    "unit": "user_id",
+    "outcome": "retained",
+    "treatment": "treatment",
+    "baseline": "prior_active",
+    "features": [],
+    "strata": "tier",
+    "learner": "t",
+    "expected_treatment": 0.5,
+    "n": 24000,
+    "mde": 0.02,
+    "power": 0.8,
+    "daily_users": 1000.0
+  },
+  "cuped": {
+    "raw": {
+      "effect": -0.008000466669583428,
+      "ci": [
+        -0.020652779472449433,
+        0.004651846133282577
+      ],
+      "variance": 4.16677306817614e-05
+    },
+    "adjusted": {
+      "effect": -0.008702935307390079,
+      "variance": 2.871131781480942e-05,
+      "ci": [
+        -0.019205528886794398,
+        0.0017996582720142401
+      ]
+    },
+    "theta": 0.5576035037891249,
+    "method": "OLS HC2",
+    "arm_variances": {
+      "raw": [
+        0.2500041285992713,
+        0.2500055179755049
+      ],
+      "adjusted": [
+        0.17151988255807493,
+        0.1730148715994736
+      ]
+    },
+    "sample_ratio": 0.6890540316220485,
+    "estimated_saving": 0.3109459683779515
+  },
+  "cate": {
+    "status": "estimated",
+    "learner": "t",
+    "discovery_n": 12000,
+    "validation_n": 12000,
+    "segments": [
+      {
+        "rule": [
+          "tier=premium <= 0.5",
+          "prior_active <= 0.5"
+        ],
+        "n": [
+          2406,
+          2358
+        ],
+        "direction": "uncertain",
+        "effect": 0.023270915163321554,
+        "ci": [
+          -0.006289112701713374,
+          0.05283094302835648
+        ],
+        "variance": 0.00015235644788797576
+      },
+      {
+        "rule": [
+          "tier=premium <= 0.5",
+          "prior_active > 0.5"
+        ],
+        "n": [
+          2408,
+          2457
+        ],
+        "direction": "positive",
+        "effect": 0.029117093070581523,
+        "ci": [
+          0.0016244399061227273,
+          0.05660974623504032
+        ],
+        "variance": 0.0001317923066656563
+      },
+      {
+        "rule": [
+          "tier=premium > 0.5"
+        ],
+        "n": [
+          1171,
+          1200
+        ],
+        "direction": "negative",
+        "effect": -0.18659052092228867,
+        "ci": [
+          -0.23433611964909568,
+          -0.13884492219548167
+        ],
+        "variance": 0.00039719505193569146
+      }
+    ]
+  },
+  "planning": {
+    "mde": 0.02,
+    "power": 0.8,
+    "alpha": 0.05,
+    "daily_users": 1000.0,
+    "raw": {
+      "total_units": 19623,
+      "recruitment_days": 20
+    },
+    "adjusted": {
+      "total_units": 13522,
+      "recruitment_days": 14
+    }
+  }
+}

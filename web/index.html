@@ -1,0 +1,8 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#193a78"><title>CausalGuard · 实验诊断工作台</title><script src="prefs.js"></script><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="shell head"><div class="brand"><span class="mark" aria-hidden="true">∿</span>CausalGuard</div><div class="headlinks"><a class="action" href="import.html">上传 CSV</a><button id="lang" class="secondary" type="button"></button><button id="theme" class="secondary" type="button"></button></div></div></header>
+<main class="shell"><div class="top"><div><div class="over">EXPERIMENT DIAGNOSTICS</div><h1>实验诊断工作台</h1></div><label>模拟实验场景<select id="scene"><option>留存策略 · 人群效应</option><option>曝光日志 · 分流异常</option><option>人群构成 · 辛普森反转</option></select></label></div>
+<article class="summary"><div><div class="over light" id="status"></div><h2 id="headline"></h2><p id="desc"></p></div><div class="allocation"><span>流量分配</span><div class="track"><i id="fill"></i></div><div class="split"><b id="a"></b><b id="b"></b></div></div></article>
+<div id="metrics" class="metrics"></div>
+<nav aria-label="诊断视图" data-en-aria="Diagnostic views"><button data-tab="0">效应分析</button><button data-tab="1">实验健康</button><button data-tab="2">样本规划</button></nav>
+<div id="panel"></div><footer><span>CausalGuard</span><span>模拟数据 · 固定观察窗口 · 双组随机实验诊断</span></footer></main>
+<script>bindPreferences()</script><script src="data.js"></script><script src="ui.js"></script></body></html>

@@ -1,0 +1,14 @@
+{
+  "repeats": 1000,
+  "users_per_trial": 4000,
+  "population_effect": 0,
+  "mean_effect": {
+    "raw": 9.276100734937786e-05,
+    "adjusted": -0.00016658213249988232
+  },
+  "coverage": {
+    "raw": 0.943,
+    "adjusted": 0.949
+  },
+  "empirical_variance_reduction": 0.2765008506574057
+}
