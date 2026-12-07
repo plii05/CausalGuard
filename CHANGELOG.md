@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2 — 2026-12-07
+
+- Browser workspace summary now displays an explicit recommendation label and reason that matches the Python `recommend()` rules.
+- Visible across the three demo scenarios.
+
 ## 0.3.1 — 2026-12-07
 
 - Added explicit decision recommendation labels (`Investigate`, `Need more data`, `Ship`, `Ship with caution`, `Do not ship`) via a new `recommend()` helper.

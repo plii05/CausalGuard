@@ -15,6 +15,18 @@ function forest(r){
  const pos=t=>50+t*5000/limit;
  return '<div class="scroll"><div class="chart">'+items.map(([k,v])=>'<div class="plotrow"><b>'+k+'</b><div class="axis"><span class="interval" style="left:'+pos(v.ci[0])+'%;width:'+(pos(v.ci[1])-pos(v.ci[0]))+'%"></span><i class="dot" style="left:'+pos(v.effect)+'%"></i></div><span class="num">'+pp(v.effect)+' ['+pp(v.ci[0])+', '+pp(v.ci[1])+']</span></div>').join('')+'<div class="plotrow"><span></span><div class="ticks"><span>−'+limit+'</span><span>0</span><span>+'+limit+'</span></div></div></div></div>';
 }
+function recommendLabel(r){
+ if(r.status==='investigate_srm') return [L('建议核查','Investigate'), L('分流异常，效应估计已暂停。','Sample ratio mismatch; effect estimates suppressed.')];
+ if(r.status==='insufficient_arm_data') return [L('需要更多数据','Need more data'), L('组内样本不足。','Insufficient observations in one or both arms.')];
+ if(!r.cuped) return [L('需要更多数据','Need more data'), L('无法估计效应。','No effect estimate available.')];
+ const adj=r.cuped.adjusted, lo=adj.ci[0], hi=adj.ci[1], effect=adj.effect;
+ const crosses=lo<=0&&hi>=0;
+ const negSeg=r.cate&&r.cate.segments&&r.cate.segments.some(s=>s.direction==='negative');
+ if(crosses) return negSeg ? [L('谨慎上线','Ship with caution'), L('总体区间跨零，且存在负向人群。','Overall interval crosses zero and a negative segment exists.')] : [L('需要更多数据','Need more data'), L('CUPED 区间跨零。','CUPED interval crosses zero.')];
+ if(effect>0&&lo>0) return negSeg ? [L('谨慎上线','Ship with caution'), L('总体正向但存在负向人群。','Overall positive but a negative holdout segment exists.')] : [L('建议上线','Ship'), L('总体 CUPED 效应正向且区间不跨零。','Overall CUPED effect positive and interval excludes zero.')];
+ if(effect<0&&hi<0) return [L('不建议上线','Do not ship'), L('总体 CUPED 效应负向且区间不跨零。','Overall CUPED effect negative and interval excludes zero.')];
+ return [L('需要更多数据','Need more data'), L('效应方向不明确。','Effect direction inconclusive.')];
+}
 function effects(r){
  if(!r.cuped)return block(L("效应估计已暂停","Effect estimation paused"),L("SRM 检验发现异常。本场景仅展示描述性统计。","The allocation check flagged a mismatch. Only descriptive statistics are available."),L("<button id=\"tohealth\">查看实验健康</button>","<button id=\"tohealth\">View experiment health</button>"));
  let html=block(L("平均处理效应","Average treatment effect"),L("实验组减对照组 · 点为均差，线段为 95% 区间 · 单位为百分点","Treatment minus control, in percentage points. Dots show estimates and lines show 95% intervals."),forest(r));
@@ -40,6 +52,8 @@ function estimate(r){
 function draw(){
  const r=cases[idx][learner],h=r.health,total=h.counts[0]+h.counts[1];
  $('status').textContent=[L("分流正常 · 发现人群差异","Allocation check passed · Segment differences"),L("分流异常 · 需要排查","Allocation mismatch · Review required"),L("构成失衡 · 描述性案例","Population imbalance · Descriptive example")][idx];$('headline').textContent=titles()[idx];$('desc').textContent=details()[idx];
+ const [lab, reason]=recommendLabel(r);
+ $('rec').textContent=L('推荐：','Recommendation: ')+lab+' — '+reason;
  $('fill').style.width=h.counts[0]/total*100+'%';$('a').textContent=L("对照 ","Control ")+(100*h.counts[0]/total).toFixed(1)+'%';$('b').textContent=L("实验 ","Treatment ")+(100*h.counts[1]/total).toFixed(1)+'%';
  $('metrics').innerHTML=metric(L("随机化单元","Randomized units"),count(total),L("人","users"),L("对照与实验组合计","Both arms combined"))+metric(L("SRM 检验","SRM test"),h.p_value<.001?L("＜0.001","<0.001"):h.p_value.toFixed(3),'',L("分流检验 p 值","Allocation test p-value"))+metric(L("CUPED 方差缩减","CUPED variance reduction"),r.cuped?(100*r.cuped.estimated_saving).toFixed(1):'—',r.cuped?'%':'',r.cuped?L("相对原始效应估计","Relative to the raw estimate"):L("因分流异常暂停估计","Paused due to allocation mismatch"));
  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.tab)===tab));
