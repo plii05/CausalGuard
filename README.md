@@ -1,5 +1,7 @@
 # CausalGuard
 
+**[在线体验 · Live demo](https://causalguard-experiment-lab.bushyolive1024.chatgpt.site)**　[![Python and Node.js tests on main](https://github.com/plii05/CausalGuard/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/plii05/CausalGuard/actions/workflows/tests.yml)
+
 A Python library for auditing two-arm randomized experiments. Check whether traffic arrived as planned, measure the precision gained from pre-experiment data, and find customer segments whose response is hidden by the average.
 
 **案例 · 一项留存实验是否值得全量上线？** 默认样例包含 24,000 名模拟用户。普通用户占总体的 80%，策略对其留存概率的设定效应为 +3.5 个百分点；高价值用户占 20%，设定效应为 −14 个百分点。总体真实效应恰好为零。运行下面的命令可以复现从分流检查到独立样本验证的完整分析。
