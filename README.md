@@ -2,7 +2,7 @@
 
 **[Live demo](https://causalguard-experiment-lab.bushyolive1024.chatgpt.site)** · [![Tests](https://github.com/plii05/CausalGuard/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/plii05/CausalGuard/actions/workflows/tests.yml)
 
-A Python library and browser workspace for auditing two-arm randomized experiments. Check whether traffic arrived as planned, measure precision gains from pre-experiment covariates (CUPED), discover heterogeneous treatment effects, and produce a portable decision brief.
+A Python library and browser workspace for auditing two-arm randomized experiments. Check whether traffic arrived as planned, measure precision gains from pre-experiment covariates (CUPED), discover heterogeneous treatment effects, and produce a portable decision brief with an explicit recommendation.
 
 **Case study.** The default simulation has 24,000 users. Standard users (80%) have a +3.5 pp retention effect; premium users (20%) have −14 pp. The overall true effect is exactly zero. The tools surface the hidden harm.
 
@@ -20,10 +20,10 @@ Open `web/offline.html` or run `python -m http.server 8000 --directory web` for 
 | Output | How to produce | Purpose |
 |--------|----------------|---------|
 | JSON report | `--output report.json` | Full machine-readable audit |
-| HTML report | `--html report.html` | Shareable offline summary |
-| Markdown brief | `--brief brief.md` | Concise decision note with next steps |
+| HTML report | `--html report.html` | Shareable offline summary with recommendation in the header |
+| Markdown brief | `--brief brief.md` | Concise decision note that opens with a clear recommendation label |
 
-The brief highlights status, SRM, CUPED vs raw, notable holdout segments, planning numbers, and recommended actions.
+The brief and HTML report include an explicit recommendation (`Investigate`, `Need more data`, `Ship`, `Ship with caution`, or `Do not ship`) together with a short reason. Rules are transparent and conservative.
 
 ## Browser workspace
 
@@ -48,6 +48,7 @@ Always verify that baseline features were measured before assignment and that al
 
 ## How to read results
 
+- **Recommendation.** Transparent rules based on status, CUPED interval, and holdout segments.
 - **Health.** Chi-square SRM test (flag if p < 0.001). Absolute SMD ≥ 0.1 suggests reviewing a covariate.
 - **CUPED.** Common-slope adjustment with HC2 robust variance. Reports variance reduction.
 - **CATE.** Discovery/validation split. T- or X-learner + depth-2 tree rules. Effects estimated only on untouched holdout with Bonferroni intervals.
