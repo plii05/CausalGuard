@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "causalguard"
-version = "0.3.0"
+version = "0.3.1"
 description = "Audit randomized A/B experiments, measure CUPED precision gains and discover heterogeneous effects."
 readme = "README.md"
 requires-python = ">=3.10"
