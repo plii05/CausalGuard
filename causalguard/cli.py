@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import diagnose, render_html
+from . import diagnose, render_html, render_brief
 from .demo import simulate
 
 
@@ -25,27 +25,32 @@ def main():
         sub.add_argument("--power", type=float, default=.8)
         sub.add_argument("--daily-users", type=float, help="Total new units enrolled per day")
         sub.add_argument("--html", type=Path, help="Write an offline HTML report")
+        sub.add_argument("--brief", type=Path, help="Write a Markdown decision brief")
         sub.add_argument("--seed", type=int, default=42)
         sub.add_argument("--output", type=Path)
     args = vars(parser.parse_args())
     output = args.pop("output")
     html = args.pop("html")
+    brief = args.pop("brief")
     try:
-        if html and output and html.resolve() == output.resolve():
-            raise ValueError("HTML and JSON require distinct output paths")
+        paths = [p for p in (html, brief, output) if p]
+        if len(paths) != len({p.resolve() for p in paths}):
+            raise ValueError("Output paths must be distinct")
         if args.pop("command") == "demo":
             frame = simulate(seed=args["seed"])
             args.update(unit="user_id", treatment="treatment", outcome="retained",
                         baseline="prior_active", strata="tier")
         else:
             source = args.pop("csv")
-            if any(path and path.resolve() == source.resolve() for path in (html, output)):
+            if any(path and path.resolve() == source.resolve() for path in paths):
                 raise ValueError("Output would overwrite input CSV")
             frame = pd.read_csv(source, dtype={args["unit"]: str})
         result = diagnose(frame, **args)
         report = json.dumps(result, indent=2, allow_nan=False)
         if html:
             html.write_text(render_html(result), encoding="utf-8")
+        if brief:
+            brief.write_text(render_brief(result), encoding="utf-8")
         if output:
             output.write_text(report+"\n", encoding="utf-8")
         else:
