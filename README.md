@@ -54,8 +54,6 @@ Always verify that baseline features were measured before assignment and that al
 - **CATE.** Discovery/validation split. T- or X-learner + depth-2 tree rules. Effects estimated only on untouched holdout with Bonferroni intervals.
 - **Simpson check.** Descriptive comparison of crude vs within-stratum and standardized effects.
 
-See the full statistical notes in the original README sections below for formulas.
-
 ## Audit a CSV
 
 ```bash
