@@ -1,5 +1,10 @@
 # Changelog
 
+## Reliability dashboard — 2026-12-14
+
+- Add paired operating-characteristic simulations, repeated-look error checks, two segment sample sizes, Wilson intervals and a bilingual web comparison.
+- Generate the Cookie Cats JSON download from the displayed aggregate report.
+
 ## Cookie Cats case study — 2026-12-14
 
 - Add a reproducible public-data analysis, bilingual interactive retention comparison, allocation caveat, round-count sensitivity and replication plan.

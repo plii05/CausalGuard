@@ -74,11 +74,14 @@ function drawCase(){
  <section class="card"><h2>${L('上线前还要回答什么？','Before rollout')}</h2>
  <p>${L('数据没有付费、广告收入或实际到达限制点的记录，无法判断收入影响或流失原因。复验时应记录到达、等待、付费、退出与回访，按全部分配玩家比较留存及人均收入。','No purchase, ad revenue or gate exposure data are available. Log gate arrival, waits, payments, exits and returns. Compare retention and revenue per assigned player in a replication.')}</p>
  <p>${L('若复验只以第 7 天留存为主指标，希望检出 0.5 个百分点的差异，按对照组留存、等比分流、双侧 5% 和 80% 功效估算，约需 ','For a replication with day 7 retention as the sole primary endpoint, a 0.5 pp detectable effect, equal allocation, two-sided 5% significance and 80% power at the control rate require about ')}${num(r.replication.raw.total_units)}${L(' 名玩家。最后一批玩家需完成第 7 天观察。',' players. Allow full day 7 follow-up for the last cohort.')}</p>
- <div class="buttons"><a class="action" download="cookie-cats.json" href="cookie-cats.json">${L('下载汇总 JSON','Download aggregate JSON')}</a>
+ <div class="buttons"><a class="action" id="saveReport" download="cookie-cats.json" href="cookie-cats.json">${L('下载汇总 JSON','Download aggregate JSON')}</a>
  <a class="secondary" href="https://github.com/plii05/CausalGuard/blob/main/docs/cookie-cats.zh-CN.md">${L('分析报告与复现步骤','Report and reproduction')}</a>
  <a class="secondary" href="${r.source.url}">${L('原始数据镜像','Source CSV mirror')}</a></div>
  <details><summary>${L('直接查看汇总 JSON','Inspect aggregate JSON')}</summary><pre id="json"></pre></details></section>`;
- document.getElementById('json').textContent=JSON.stringify(r,null,2);
+ const payload=JSON.stringify(r,null,2)+'\n';
+ document.getElementById('json').textContent=payload;
+ const link=document.getElementById('saveReport');
+ link.href='data:application/json;charset=utf-8,'+encodeURIComponent(payload);
  document.querySelectorAll('[data-day]').forEach(button=>button.onclick=()=>{day=+button.dataset.day;drawOutcome()});
  document.getElementById('volume').oninput=updateProjection;
  drawOutcome();

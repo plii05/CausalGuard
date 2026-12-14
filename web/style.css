@@ -27,3 +27,8 @@
 .look-switch,#secondary,#looks{margin:8px 0 12px}.look-switch [aria-pressed=true]{background:#254fbe;color:white;border-color:#254fbe}
 #looks{width:100%;min-width:0}#secondary label{gap:5px}#extra fieldset{min-inline-size:0}
 @media print{.look-switch,.try-ctr{display:none}}
+
+.cases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.cases .try-ctr{display:grid;align-content:start;margin:0;gap:6px;padding:14px 16px}
+.cases .try-ctr span{font-size:13px}
+@media(max-width:820px){.cases{grid-template-columns:1fr;gap:6px}.cases .try-ctr{display:flex;flex-wrap:wrap;padding:10px 12px}}

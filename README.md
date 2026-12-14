@@ -10,6 +10,10 @@ Moving the first wait from level 30 to 40 reduced observed day 7 retention from 
 
 **Simulated case.** The default simulation has 24,000 users. Standard users (80%) have a +3.5 pp retention effect; premium users (20%) have −14 pp. The overall true effect is exactly zero. The tools surface the hidden harm.
 
+**[Reliability dashboard](https://causalguard-experiment-lab.bushyolive1024.chatgpt.site/reliability.html)** · [Results](web/reliability.json) · [Simulation code](examples/reliability.py)
+
+In 2,000 paired trials of 4,000 users, checking two null outcomes at three planned looks gave at least one false alarm in 20.25% of trials without correction and 3.70% after correction. [See assumptions and limits](#simulation-validation).
+
 ## Quick start
 
 ```bash
@@ -18,6 +22,21 @@ causalguard demo --brief brief.md --html report.html --output report.json
 ```
 
 Open `web/offline.html` or run `python -m http.server 8000 --directory web` for the interactive workspace. All processing stays on the device.
+
+## Analysis workflow
+
+```mermaid
+flowchart TD
+    A[Randomized user records] --> B{Allocation and input checks}
+    B -->|Invalid or SRM| C[Pause and investigate]
+    B -->|Eligible| D[Estimate overall effects]
+    B -->|Baseline features| E[Train T or X learner on discovery users]
+    D --> F[Adjust for outcomes and planned looks]
+    E --> G[Validate segment rules on held-out users]
+    F --> H[Review benefit and harm]
+    G --> H
+    H --> I[Decision and aggregate report]
+```
 
 ## Decision outputs
 
@@ -136,7 +155,44 @@ print(render_brief(report))
 
 ## Simulation validation
 
-`python examples/calibrate.py` runs 1,000 simulations. CUPED reduced variance by ~27.7% with near-nominal coverage in this generator.
+### Overall effects
+
+The generator assigns each user independently to treatment with probability 0.5. Baseline activity is binary and equally likely. The untreated probability of retention is 22% for inactive users and 78% for active users. The paired scenarios use the same users and random draws. One has zero effect for everyone and the other adds four percentage points to the treatment probability.
+
+| Single endpoint, 2,000 trials of 4,000 users | Raw | CUPED |
+|---|---:|---:|
+| False positive rate at zero effect | 4.75% | 4.05% |
+| Coverage at zero effect | 95.25% | 95.95% |
+| Power at +4 pp | 71.25% | 86.95% |
+| Coverage at +4 pp | 94.95% | 95.80% |
+
+Power counts two-sided 95% intervals excluding zero. Coverage counts intervals containing the true effect. The baseline is strongly predictive here. The 33.63% reduction in empirical variance under the null is specific to this design. The [earlier calibration](examples/calibration.json) uses heterogeneous effects averaging to zero, a different data-generating process.
+
+### Repeated looks
+
+For two outcomes conditionally independent given the same baseline, both with zero effect, the same cumulative trial is checked at 1,000, 2,000 and 4,000 users. An error means **any** false rejection. Without correction, 405/2,000 trials had an error. Bonferroni across all six tests and Holm within each look with a three-look correction each yielded 74/2,000. Their first rejection thresholds agree under the complete null.
+
+### Segment discovery
+
+In separate simulations, 20% of users lose 14 pp and 80% gain 3.5 pp. The true harmed tier is observable as a pre-assignment feature. Each learner uses seed 42 and independent holdout validation. A full recovery flags both premium activity groups and neither standard group. Partial detections and trials without splits count against full recovery.
+
+| Trial event, 200 trials per size | 4,000 users | 24,000 users |
+|---|---:|---:|
+| At least one harmed cell flagged | 145/200 | 200/200 |
+| Exact recovery | 44/200 | 200/200 |
+| Standard cell falsely flagged as harmed | 1/200 | 0/200 |
+| Any significant leaf in matched all-null trials | 13/200 | 6/200 |
+
+T and X learners produced the same aggregate event counts on this simple four-cell design. This is no evidence of equivalence on richer data. At 4,000 users, the all-null leaf false alarm rate was 6.50% (95% Wilson interval 3.84–10.80%). At 24,000 users, 200/200 exact recoveries still have a lower Wilson bound of 98.12%. These simulations measure estimators and discovery directly, independent of SRM and business decisions. They cannot establish causal accuracy for the Cookie Cats records.
+
+### Reproduce
+
+```bash
+python -m examples.reliability --workers 4 --output results.json
+python -m unittest discover -s tests -p test_reliability.py
+```
+
+The frozen [JSON report](web/reliability.json) includes hits, denominators and 95% Wilson intervals for Monte Carlo proportions. Worker count only changes scheduling. Independent seed streams separate overall trials and each segment sample size.
 
 ## Method references
 
@@ -147,7 +203,3 @@ print(render_brief(report))
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE).
-
----
-
-*Previous detailed statistical descriptions remain available in the repository history and `docs/`.*
