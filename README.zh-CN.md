@@ -102,7 +102,7 @@ python -m examples.sql_review
 可选的笔记和浏览器测试会逐份启动独立内核，并在本机浏览器内实际完成 CSV 上传、指标切换、场景对比与报告下载。加上 `--screenshots` 可重新生成中英文页面截图，系统需安装中文字体。
 
 ```bash
-python -m pip install nbclient nbformat ipykernel playwright==1.56.0
+python -m pip install nbclient nbformat ipykernel playwright==1.62.0
 python -m playwright install --only-shell chromium
 python tests/run_notebooks.py
 python tests/browser_e2e.py

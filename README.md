@@ -250,7 +250,7 @@ Run these commands from the repository root after installing the project. Node.j
 ```bash
 python -m unittest discover -s tests
 node tests/review.cjs
-python -m pip install nbclient nbformat ipykernel playwright==1.56.0
+python -m pip install nbclient nbformat ipykernel playwright==1.62.0
 python -m playwright install --only-shell chromium
 python tests/run_notebooks.py
 python tests/browser_e2e.py
