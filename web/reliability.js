@@ -26,6 +26,66 @@ function segments(){
   (large?L('本次 200 次都成功，仍不能保证新数据上每次成功。','Success in all 200 trials does not guarantee perfect recovery on new data.'):
   L('找到部分玩家比完整找对更容易。未标记的人群仍可能受损。','Partial detection is easier than exact recovery. Unflagged players may still be harmed.'))+'</p>';
 }
+let benchmark, scenario='reference';
+function comparison(){
+ const box=document.getElementById('benchmark');
+ if(!box)return;
+ if(benchmark===false){
+  box.textContent=L('无法读取人群对照实验，请刷新。','Could not load the comparison. Please refresh.');
+  return;
+ }
+ if(!benchmark)return;
+ const labels={
+  reference:L('基准','Reference'),
+  imbalanced:L('实验组仅占 10%','10% treated'),
+  noise:L('加入 20 个无关特征','20 irrelevant features'),
+  nonlinear:L('连续非线性效应','Nonlinear effects'),
+  rare:L('仅 5% 的用户受损','5% harmed'),
+  weak:L('损失减至 4 个百分点','4 pp loss'),
+  small:L('仅 1,000 人','1,000 users'),
+  null:L('所有人均无效应','No effect for anyone')
+ };
+ box.innerHTML='<div class="cardhead"><h2>'+L('哪些情况下容易漏掉受损用户？','When does harm go undetected?')+'</h2>'+
+  '<label>'+L('模拟场景','Scenario')+' <select id="scenario">'+Object.entries(labels).map(([key,label])=>
+  '<option value="'+key+'">'+label+'</option>').join('')+'</select></label></div>'+
+  '<p>'+L('基准场景有 4,000 人，等比分流。高价值用户占 20%，留存降低 14 个百分点，其他人提高 3.5 个百分点。每个场景运行 ',
+          'The reference splits 4,000 users equally. Premium users (20%) lose 14 pp and others gain 3.5 pp. Each scenario has ')+
+  benchmark.trials+L(' 次，四种方法使用相同的发现集和验证集。',' paired trials with a shared discovery and validation split.')+'</p>'+
+  '<div id="comparison" aria-live="polite"></div>'+
+  '<p class="minor">'+L('识别率是验证集中受损用户被标记的比例，误标率是其余用户被标记的比例。先按实验计算，再取平均，未发出告警的实验也计入。区间仅反映告警频率的模拟误差。',
+  'Recall and spill are the fractions of harmed and other validation users flagged, averaged over trials including silent runs. Intervals describe simulation uncertainty in alarm frequency only.')+'</p>'+
+  '<p>'+L('预设分层在多数场景中已知正确的分组变量。模型寻找的是平均效应为负的人群，无法据此认定某个真实用户受损。',
+          'The fixed rule knows the relevant tier in most scenarios. Negative group averages cannot identify harm to an individual in real data.')+'</p>'+
+  '<div class="buttons"><a class="secondary" href="segment-benchmark.json" download="segment-benchmark.json">'+L('下载对照结果','Download comparison')+'</a>'+
+  '<a class="secondary" href="https://github.com/plii05/CausalGuard/blob/main/examples/segment_benchmark.py">'+L('查看模拟代码','Simulation code')+'</a></div>';
+ const select=document.getElementById('scenario');
+ select.value=scenario;
+ select.onchange=()=>{scenario=select.value;renderComparison()};
+ renderComparison();
+}
+function renderComparison(){
+ const data=benchmark.cases[scenario], noEffect=scenario==='null';
+ const names={tier:L('预设分层','Fixed tier'),linear:L('线性交互回归','Linear interactions'),t:'T-Learner',x:'X-Learner'};
+ const notes={
+  reference:L('如果事前知道风险人群，直接验证该分层能避免进一步切分样本。','A known risk tier can be tested directly without subdividing it.'),
+  imbalanced:L('实验组与对照组为 1∶9，验证集里可用的实验组用户更少。','A 1:9 treatment to control split leaves fewer treated users for validation.'),
+  noise:L('新增特征独立于分组和结果，不影响预设分层。','The extra features are independent of assignment and outcome. The fixed rule ignores them.'),
+  nonlinear:L('效应随实验前使用强度呈倒 U 形，两端受损，会员等级不再提供线索。','The effect follows an inverted U. Both tails are harmed and tier is uninformative.'),
+  rare:L('高价值用户仅占 5%，接近模型的最小分组限制。其他人提高约 0.74 个百分点。','The 5% tier is near the minimum leaf size. Other users gain about 0.74 pp.'),
+  weak:L('高价值用户降低 4 个百分点，其他人提高 1 个百分点。','Premium users lose 4 pp and others gain 1 pp.'),
+  small:L('仅改变总人数。缺乏告警仍可能是验证样本不足。','Only sample size changes. A small validation set can mask harm.'),
+  null:L('任何负向告警都是误报。没有受损用户，识别率无定义。','Every negative alert is false. With no harmed users, recall is undefined.')
+ };
+ const rows=Object.entries(names).map(([key,label])=>{
+  const v=data[key],event=v.any_negative;
+  return [label,v.recall==null?'—':pct(v.recall),pct(v.spill),event.hits+' / '+event.trials+' · '+pct(event.rate),range(event)];
+ });
+ const headers=[L('方法','Method'),L('受损用户识别率','Recall'),L('其他用户误标率','Spill'),
+  noEffect?L('误报实验','False alarms'):L('出现负向告警的实验','Any negative alert'),L('告警频率的 95% 区间','95% interval for alerts')];
+ const target=document.getElementById('comparison');
+ target.innerHTML='<p class="focus">'+notes[scenario]+'</p>'+table(headers,rows);
+ target.querySelectorAll('td').forEach(cell=>cell.dataset.label=headers[cell.cellIndex]);
+}
 function draw(){
  if(!results)return;
  const r=results,a=r.overall;
@@ -57,6 +117,7 @@ function draw(){
  <p>${L('普通玩家占 80%，留存提升 3.5 个百分点。高价值玩家占 20%，留存下降 14 个百分点。总体效应为零。每种规模运行 200 次，另做全无效应对照。','Standard players (80%) gain 3.5 pp and premium players (20%) lose 14 pp. Average effect is zero. Each size uses 200 trials and a matched null scenario.')}</p>
  <div id="segments" aria-live="polite"></div>
  <p class="minor">${L('完整识别要求两类高价值玩家均被标记为受损，且两类普通玩家均未被误标。类别由实验前是否活跃区分。','Exact recovery requires flagging both premium activity groups and neither standard group.')}</p></section>
+ <section class="card" id="benchmark"><p role="status">${L('正在加载人群对照实验…','Loading segment comparison…')}</p></section>
  <section class="card"><h2>${L('如何解读','Interpretation')}</h2>
  <p>${L('模拟数据的真实效应已知。这里衡量统计方法本身，未加入分流告警或业务上线规则。模拟区间使用 Wilson 方法，表示有限重复次数带来的不确定性。真实项目应重新核查样本与特征。','These simulations isolate the statistical methods with known effects. Allocation warnings and business rules are excluded. Wilson intervals express finite simulation uncertainty. Reassess assumptions for real experiments.')}</p>
  <div class="buttons"><a class="action" href="reliability.json" download="reliability.json">${L('下载验证结果','Download results')}</a>
@@ -64,7 +125,24 @@ function draw(){
  <a class="secondary" href="cookie-cats.html">${L('对照真实案例','Compare real case')}</a></div></section>`;
  document.querySelectorAll('[data-n]').forEach(btn=>btn.onclick=()=>{large=+btn.dataset.n===r.large_users;segments()});
  segments();
+ comparison();
 }
 window.addEventListener('cg-language',draw);
-fetch('reliability.json').then(response=>response.json()).then(data=>{results=data;draw()})
+async function getResults(file){
+ const response=await fetch(file);
+ if(!response.ok)throw Error(file);
+ return response.json();
+}
+getResults('reliability.json').then(data=>{
+ results=data;
+ draw();
+ return getResults('segment-benchmark.json').then(data=>{
+  benchmark=data;
+  comparison();
+  if(location.hash==='#benchmark')document.getElementById('benchmark').scrollIntoView();
+ }).catch(()=>{
+  benchmark=false;
+  comparison();
+ });
+})
  .catch(()=>{page.textContent=L('无法读取验证结果，请刷新。','Could not load results. Please refresh.')});

@@ -1,0 +1,11 @@
+# Rebuilt by scripts/build-local.py and scripts/build-cases.py.
+web/offline.html linguist-generated=true
+web/exp-review.cjs linguist-generated=true
+web/data.js linguist-generated=true
+
+# Rendered reports and frozen simulation outputs. Keep the source and notebooks visible.
+examples/retention-report.html linguist-generated=true
+examples/retention-report.json linguist-generated=true
+web/cookie-cats.json linguist-generated=true
+web/reliability.json linguist-generated=true
+web/segment-benchmark.json linguist-generated=true

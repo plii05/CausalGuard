@@ -4,6 +4,8 @@
 
 CausalGuard 帮助实验分析师和产品负责人判断一项改动是否值得上线。它先检查分流，再估计整体效果，最后用独立样本验证哪些人群可能受损。可以直接在浏览器中分析 CSV，也可以用 Python 批量生成报告。
 
+[![模拟留存实验中的分流、决策建议和方差缩减](docs/images/workspace-zh.png)](https://plii05.github.io/CausalGuard/)
+
 ## 从一个业务问题开始
 
 | 问题 | 打开案例 | 重点看什么 |
@@ -12,6 +14,7 @@ CausalGuard 帮助实验分析师和产品负责人判断一项改动是否值�
 | 整体留存持平，是否可以全量上线？ | [模拟留存实验](https://plii05.github.io/CausalGuard/) | 切换 T/X 学习器，查看高价值用户在独立验证集中的变化 |
 | 多次查看点击率，会增加误报吗？ | [点击率实验](https://plii05.github.io/CausalGuard/import.html?demo=ctr) | 在 1,000、2,000、4,000 人三个节点比较校正区间 |
 | 小样本能完整找出受损人群吗？ | [统计可靠性验证](https://plii05.github.io/CausalGuard/reliability.html) | 切换样本量，区分发现部分人群和完整识别 |
+| 如果只有 5% 的用户受损，能及时发现吗？ | [八种人群对照实验](https://plii05.github.io/CausalGuard/reliability.html#benchmark) | 比较预设分层、线性交互回归、T 和 X 的识别率与误标率 |
 
 ### 真实案例的决策依据
 
@@ -21,6 +24,13 @@ Cookie Cats 共有 90,189 名玩家。首次等待推迟到第 40 关后，第 7
 
 [完整业务复盘](docs/cookie-cats.zh-CN.md) · [复现脚本](examples/cookie_cats.py) · [汇总结果](web/cookie-cats.json)
 
+<details>
+<summary>展开查看 Cookie Cats 的真实案例页面</summary>
+
+[![第 7 日留存对比、分流提醒和人数换算](docs/images/cookie-cats-zh.png)](https://plii05.github.io/CausalGuard/cookie-cats.html)
+
+</details>
+
 ### 如何理解模拟验证
 
 在 2,000 次模拟中，真实效应为提升 4 个百分点时，原始均差的检出率为 71.25%，使用实验前指标做 CUPED 调整后为 86.95%。在两个指标都没有真实变化、按计划查看三次的条件下，至少一次误报的比例由 20.25% 降至 3.70%。
@@ -28,6 +38,19 @@ Cookie Cats 共有 90,189 名玩家。首次等待推迟到第 40 关后，第 7
 另一组模拟预先设定了可观测的受损群体。每种样本量重复 200 次，两种学习器完整识别受损人群的次数均为 4,000 人时 44 次、24,000 人时 200 次。样本量和特征可用性都会影响实际表现，不能将这组结果当作真实玩家的预测准确率。
 
 [模拟条件与区间](README.md#simulation-validation) · [验证脚本](examples/reliability.py) · [结果数据](web/reliability.json)
+
+新增的[人群实验](docs/segment-benchmark.zh-CN.md)在 8 个场景中分别重复了 400 次。基准场景中，X-Learner 在 208 次实验里发出负向告警，平均只识别了 31.98% 的受损用户。当受损用户仅占 5% 时，平均识别率降到 2.03%。如果已知某类用户需要重点保护，应提前确定分层和样本量。
+
+### 动手复现
+
+| 笔记或脚本 | 运行后可以核对 |
+|---|---|
+| [01 · Cookie Cats 业务复盘](notebooks/01_cookie_cats_analysis.ipynb) | 根据回访人数还原留存区间，换算每万名玩家的预期影响 |
+| [02 · CUPED 模拟验证](notebooks/02_cuped_validation.ipynb) | 复跑配对实验，对照检出率、误报率和区间覆盖率 |
+| [03 · 人群效应分析](notebooks/03_heterogeneous_effects.ipynb) | 比较四种方法的识别率、误标率和零效应下的误报次数 |
+| [SQL 案例](sql/) | 核查真实留存人数，用独立模拟日志计算七日有序转化漏斗 |
+
+三份笔记保留了运行结果，默认可用仓库内的汇总数据离线执行。可按[真实案例说明](docs/cookie-cats.zh-CN.md)准备原始 CSV，并将 `COOKIE_CATS_CSV` 设成该文件的绝对路径，额外运行 SQL 全量核查。
 
 ## 快速使用
 
@@ -60,6 +83,7 @@ causalguard audit web/example.csv --unit user_id --treatment treatment \
 | [report.py](causalguard/report.py) · [decision.js](web/decision.js) | 报告生成与网页决策规则 |
 | [web/](web/) | [演示首页](web/index.html)、[CSV 工作台](web/import.html)、[Node.js 回放工具](web/exp-review.cjs) |
 | [examples/](examples/) | 实验脚本、[点击率简报](examples/ctr-brief.md)、[留存报告](examples/retention-report.json) |
+| [notebooks/](notebooks/) · [sql/](sql/) | 三份可运行的分析笔记及 SQLite 示例 |
 | [docs/](docs/) | 方法假设、技术架构与 Cookie Cats 业务复盘 |
 | [scripts/](scripts/) | 重新生成首页案例、离线网页和命令行回放工具 |
 | [tests/](tests/) · [持续集成配置](.github/workflows/tests.yml) | 统计方法、决策建议、跨端一致性及多版本测试 |
@@ -72,6 +96,16 @@ causalguard audit web/example.csv --unit user_id --treatment treatment \
 ```bash
 python -m unittest discover -s tests
 node tests/review.cjs
+python -m examples.sql_review
+```
+
+可选的笔记和浏览器测试会逐份启动独立内核，并在本机浏览器内实际完成 CSV 上传、指标切换、场景对比与报告下载。加上 `--screenshots` 可重新生成中英文页面截图，系统需安装中文字体。
+
+```bash
+python -m pip install nbclient nbformat ipykernel playwright==1.56.0
+python -m playwright install --only-shell chromium
+python tests/run_notebooks.py
+python tests/browser_e2e.py
 ```
 
 本工具适用于独立随机分配的双组实验。分流异常时应先排查日志。区间跨零意味着证据不足，不能据此断言两组等效。人群发现结果适合提出复验假设，上线前还应结合业务门槛和护栏指标判断。

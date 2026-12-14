@@ -27,3 +27,13 @@
 @media print{#case .summary,#case .summary p{background:white;color:black}#case .card{break-inside:avoid}#case .buttons{display:none}#case .grid{display:block}}
 #case details{margin-top:16px}
 #case pre{padding:12px;background:#8799be17;overflow:auto;max-height:320px}
+#benchmark .cardhead{margin-bottom:12px}
+#comparison .focus{margin:16px 0 10px}
+#comparison td:nth-child(2){font-weight:700}
+@media(max-width:700px){
+ #comparison table,#comparison tbody,#comparison tr{display:block}
+ #comparison thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+ #comparison td{display:flex;justify-content:space-between;gap:6px;align-items:baseline;padding:5px 0;border:0}
+ #comparison td:first-child{background:#8296bb24;font-weight:700;margin:12px 0 4px;padding:6px}
+ #comparison td:not(:first-child)::before{content:attr(data-label);font-size:13px;font-weight:400}
+}

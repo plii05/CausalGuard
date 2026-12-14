@@ -30,3 +30,26 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/review.cjs
+
+  notebooks:
+    name: Jupyter examples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install . nbclient nbformat ipykernel
+      - run: python tests/run_notebooks.py
+
+  browser:
+    name: Chromium workflows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright==1.56.0
+      - run: python -m playwright install --with-deps --only-shell chromium
+      - run: python tests/browser_e2e.py

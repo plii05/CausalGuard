@@ -6,15 +6,34 @@
 
 A Python library and browser workspace for auditing two-arm randomized experiments. Check whether traffic arrived as planned, measure precision gains from pre-experiment covariates (CUPED), discover heterogeneous treatment effects, and produce a portable decision brief with an explicit recommendation.
 
+[![CausalGuard diagnoses a retention drop among premium users in a simulated experiment](docs/images/workspace-en.png)](https://plii05.github.io/CausalGuard/)
+
 **[Cookie Cats · 90,189 players](https://plii05.github.io/CausalGuard/cookie-cats.html)** · [Business analysis and reproduction](docs/cookie-cats.zh-CN.md) · [Aggregate JSON](web/cookie-cats.json)
 
 Moving the first wait from level 30 to 40 reduced observed day 7 retention from 19.02% to 18.20% (−0.82 pp, Bonferroni interval −1.40 to −0.24 pp). Keep level 30 pending an allocation audit. Under an assumed 50/50 split, SRM p = 0.00861. The public file has no pre-assignment covariates, so this case uses unadjusted estimates. Player records are not included.
+
+<details>
+<summary>View the Cookie Cats retention comparison</summary>
+
+[![Day 7 retention and the allocation warning for Cookie Cats](docs/images/cookie-cats-en.png)](https://plii05.github.io/CausalGuard/cookie-cats.html)
+
+</details>
 
 **Simulated case.** The default simulation has 24,000 users. Standard users (80%) have a +3.5 pp retention effect; premium users (20%) have −14 pp. The overall true effect is exactly zero. The tools surface the hidden harm.
 
 **[Reliability dashboard](https://plii05.github.io/CausalGuard/reliability.html)** · [Results](web/reliability.json) · [Simulation code](examples/reliability.py)
 
 In 2,000 paired trials of 4,000 users, checking two null outcomes at three planned looks gave at least one false alarm in 20.25% of trials without correction and 3.70% after correction. [See assumptions and limits](#simulation-validation).
+
+### Reproduce the evidence
+
+| Question | Run the analysis | Explore |
+|---|---|---|
+| Should the first wait move to level 40? | [01 · Cookie Cats](notebooks/01_cookie_cats_analysis.ipynb) | [SQL retention and funnel queries](sql/) |
+| How much power does a predictive baseline add? | [02 · CUPED](notebooks/02_cuped_validation.ipynb) | [Reliability dashboard](https://plii05.github.io/CausalGuard/reliability.html) |
+| What if just 5% of users are harmed? | [03 · Segment discovery](notebooks/03_heterogeneous_effects.ipynb) | [Compare four methods](https://plii05.github.io/CausalGuard/reliability.html#benchmark) |
+
+The notebooks include Chinese explanations and saved outputs. They work offline with the checked-in aggregates. To replay the player-level analysis, point `COOKIE_CATS_CSV` at the [pinned CSV](docs/cookie-cats.zh-CN.md#7-来源与复现).
 
 ## Repository map
 
@@ -23,6 +42,7 @@ In 2,000 paired trials of 4,000 users, checking two null outcomes at three plann
 | [causalguard/](causalguard/) | Python API, statistical methods, segment discovery, CLI and report generation |
 | [web/](web/) | Browser workspace, sample CSV, offline HTML and Node.js replay |
 | [examples/](examples/) | Reproducible analyses, simulation scripts and example decision briefs |
+| [notebooks/](notebooks/) · [sql/](sql/) | Executable analyses, an ordered conversion funnel and an independent check of retention counts |
 | [docs/](docs/) | [Design notes](docs/design.zh-CN.md) and [Cookie Cats analysis](docs/cookie-cats.zh-CN.md) in Chinese |
 | [tests/](tests/) | Statistical checks, decision rules and Python–JavaScript parity tests |
 | [scripts/](scripts/) | Rebuild the simulated cases and offline tools |
@@ -198,14 +218,45 @@ In separate simulations, 20% of users lose 14 pp and 80% gain 3.5 pp. The true h
 
 T and X learners produced the same aggregate event counts on this simple four-cell design. This is no evidence of equivalence on richer data. At 4,000 users, the all-null leaf false alarm rate was 6.50% (95% Wilson interval 3.84–10.80%). At 24,000 users, 200/200 exact recoveries still have a lower Wilson bound of 98.12%. These simulations measure estimators and discovery directly, independent of SRM and business decisions. They cannot establish causal accuracy for the Cookie Cats records.
 
+### Stress tests for segment discovery
+
+Across eight scenarios, four strategies use the same random assignments and validation users. With 4,000 users, an observable 20% premium tier loses 14 pp and the rest gain 3.5 pp. The fixed tier rule knows the relevant feature in advance. The linear baseline fits separate regressions in each arm and splits on the sign of the predicted effect. Both validate two groups. T and X validate up to four leaves. All methods require 20 validation users per arm in a group and adjust for the number of groups tested.
+
+| Mean fraction of harmed validation users flagged, 400 trials each | Fixed tier | Linear interactions | T | X |
+|---|---:|---:|---:|---:|
+| Reference | 73.75% | 42.92% | 31.58% | 31.98% |
+| 10% treatment allocation | 30.25% | 12.25% | 6.54% | 6.56% |
+| 20 irrelevant features | 73.75% | 9.81% | 29.60% | 31.17% |
+| Nonlinear effect of prior usage | 1.50% | 1.62% | 4.04% | 4.26% |
+| Only 5% harmed | 18.75% | 2.62% | 0.33% | 2.03% |
+
+Silent runs contribute zero. In the reference scenario X raised an alert in 208/400 trials, yet flagged only 31.98% of harmed users on average. Prespecify critical segments and plan their validation sample sizes. Small differences between learners do not establish superiority. [Explore all scenarios, spill and null alerts](https://plii05.github.io/CausalGuard/reliability.html#benchmark) · [Design and limitations](docs/segment-benchmark.zh-CN.md) · [Frozen JSON](web/segment-benchmark.json)
+
 ### Reproduce
 
 ```bash
 python -m examples.reliability --workers 4 --output results.json
+python -m examples.segment_benchmark --workers 4 --output segments.json
+python -m examples.sql_review
 python -m unittest discover -s tests -p test_reliability.py
 ```
 
 The frozen [JSON report](web/reliability.json) includes hits, denominators and 95% Wilson intervals for Monte Carlo proportions. Worker count only changes scheduling. Independent seed streams separate overall trials and each segment sample size.
+
+## Development checks
+
+Run these commands from the repository root after installing the project. Node.js 22 is used in CI. The browser and notebook dependencies are optional for library users.
+
+```bash
+python -m unittest discover -s tests
+node tests/review.cjs
+python -m pip install nbclient nbformat ipykernel playwright==1.56.0
+python -m playwright install --only-shell chromium
+python tests/run_notebooks.py
+python tests/browser_e2e.py
+```
+
+Use `python tests/browser_e2e.py --screenshots` to refresh the README images with a CJK font installed. The browser tests serve the local web directory, upload the sample CSV, check the displayed results and download the JSON reports. Generated files are marked in [.gitattributes](.gitattributes) so the repository language breakdown reflects the maintained sources.
 
 ## Method references
 

@@ -1,11 +1,18 @@
 # Changelog
 
-## Reliability dashboard — 2026-12-14
+## 0.7.0 — 2026-12-14
+
+- Compare four segment strategies on eight paired scenarios with 400 trials each. Show alert rates, Wilson intervals, recall and spill on the bilingual dashboard.
+- Add three executable notebooks, a SQLite check of Cookie Cats and a synthetic seven-day conversion funnel.
+- Exercise CSV upload, metric changes, report downloads and mobile comparisons in Chromium. Run notebooks from clean kernels in CI.
+- Add bilingual product screenshots and mark generated bundles and reports for GitHub Linguist.
+
+### Reliability dashboard
 
 - Add paired operating-characteristic simulations, repeated-look error checks, two segment sample sizes, Wilson intervals and a bilingual web comparison.
 - Generate the Cookie Cats JSON download from the displayed aggregate report.
 
-## Cookie Cats case study — 2026-12-14
+### Cookie Cats case study
 
 - Add a reproducible public-data analysis, bilingual interactive retention comparison, allocation caveat, round-count sensitivity and replication plan.
 

@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const count=n=>n.toLocaleString('zh-CN');
 const pp=n=>(n*100).toFixed(2);
-const titles=()=>[L("整体留存接近持平，高价值用户下降","Overall retention is flat, but premium users decline"),L("实际分流偏离计划，暂停效应估计","Observed allocation differs from the plan"),L("各人群留存均上升，汇总后方向反转","Retention rises in each segment but falls overall")];
+const titles=()=>[L("整体效果尚不明确，高价值用户留存下降","Retention falls among premium users"),L("实际分流偏离计划，暂停效应估计","Observed allocation differs from the plan"),L("各人群留存均上升，汇总后方向反转","Retention rises in each segment but falls overall")];
 const details=()=>[L("原始留存差的 95% 区间跨过零。打开人群验证，可查看独立样本中的下降幅度。","The 95% interval for the raw retention difference crosses zero. See segment validation for the decline in the holdout sample."),L("实验组日志存在模拟缺失。先核对分流与曝光记录，再解释处理效应。","Some treatment records were removed in this simulation. Check assignment and exposure logs before interpreting effects."),L("构造案例中，实验组包含更多低基线用户。使用相同人群权重后，均差重新转正。","The treatment arm contains more low-baseline users. Applying common segment weights changes the difference back to positive.")];
 let idx=0,tab=0,learner='t',mde=2,daily=1000;
 const metric=(label,val,unit,note)=>'<div class="metric"><span>'+label+'</span><strong>'+val+'<small>'+unit+'</small></strong><em>'+note+'</em></div>';
