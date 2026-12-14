@@ -1,7 +1,30 @@
-"""Two-arm, fixed-horizon statistics on independent randomization units."""
+"""Two-arm statistics on independent randomization units."""
 import numpy as np
 import pandas as pd
 from scipy.stats import chisquare, t
+
+
+def linearize(y, arm, denominator):
+    """Arm-specific delta-method scores with means equal to ratios of sums."""
+    if denominator is None:
+        return y
+    scores = np.empty(len(y), dtype=float)
+    for a in (0, 1):
+        mask = arm == a
+        d = denominator[mask]
+        if d.sum() <= 0:
+            raise ValueError("Each arm needs a positive total denominator")
+        ratio = y[mask].sum()/d.sum()
+        scores[mask] = ratio + (y[mask]-ratio*d)/d.mean()
+    return scores
+
+
+def _estimate(effect, variance, df, alpha):
+    radius, p = 0., None
+    if variance > 0:
+        radius = float(t.isf(alpha/2, df)*np.sqrt(variance))
+        p = float(2*t.sf(abs(effect)/np.sqrt(variance), df))
+    return dict(effect=effect, ci=[effect-radius, effect+radius], variance=variance, p_value=p)
 
 
 def contrast(y, arm, alpha=.05):
@@ -9,11 +32,10 @@ def contrast(y, arm, alpha=.05):
     delta = float(groups[1].mean() - groups[0].mean())
     parts = np.array([g.var(ddof=1) / len(g) for g in groups])
     variance = float(parts.sum())
-    radius = 0.
+    df = None
     if variance:
         df = variance**2 / sum(v**2 / (len(g)-1) for v, g in zip(parts, groups))
-        radius = float(t.ppf(1-alpha/2, df) * np.sqrt(variance))
-    return dict(effect=delta, ci=[delta-radius, delta+radius], variance=variance)
+    return _estimate(delta, variance, df, alpha)
 
 
 def health(arm, probability, design):
@@ -36,7 +58,7 @@ def health(arm, probability, design):
                 p_value=float(p), srm=bool(p < .001), balance=balance)
 
 
-def cuped(y, arm, x):
+def cuped(y, arm, x, alpha=.05):
     # Remove between-arm covariance before fitting a common slope.
     xc, yc = x.copy(), y.copy()
     for a in (0, 1):
@@ -44,7 +66,7 @@ def cuped(y, arm, x):
         xc[mask] -= x[mask].mean()
         yc[mask] -= y[mask].mean()
     denom = np.sum(xc**2)
-    raw = contrast(y, arm)
+    raw = contrast(y, arm, alpha)
     adjusted = raw.copy()
     theta, method = 0., "raw: no within-arm baseline variation"
     counts = np.bincount(arm, minlength=2)
@@ -57,8 +79,7 @@ def cuped(y, arm, x):
             weights = (2*arm-1)/counts[arm] - gap*xc/denom
             variance = float(np.sum(weights**2 * (yc-theta*xc)**2 / (1-leverage)))
             effect = float(raw["effect"] - theta*gap)
-            radius = float(t.ppf(.975, len(y)-3) * np.sqrt(variance))
-            adjusted = dict(effect=effect, variance=variance, ci=[effect-radius, effect+radius])
+            adjusted = _estimate(effect, variance, len(y)-3, alpha)
             method = "OLS HC2"
         else:
             method = "raw: unit leverage"
@@ -70,15 +91,25 @@ def cuped(y, arm, x):
                 estimated_saving=None if ratio is None else 1-ratio)
 
 
-def reversal(y, arm, strata):
+def reversal(y, arm, strata, denominator=None):
+    def difference(mask):
+        rates = []
+        for a in (0, 1):
+            group = mask & (arm == a)
+            weight = group.sum() if denominator is None else denominator[group].sum()
+            if weight <= 0:
+                return None
+            rates.append(y[group].sum()/weight)
+        return float(rates[1]-rates[0])
+
     levels = []
     for value in pd.unique(strata):
         mask = strata == value
         control, treated = [y[mask & (arm == j)] for j in (0, 1)]
         counts = [len(control), len(treated)]
-        effect = float(treated.mean()-control.mean()) if min(counts) else None
+        effect = difference(mask)
         levels.append(dict(level=str(value), n=counts, effect=effect))
-    crude = float(y[arm == 1].mean()-y[arm == 0].mean())
+    crude = difference(np.ones(len(y), dtype=bool))
     overlap = all(row["effect"] is not None for row in levels)
     standardized = sum(sum(r["n"])*r["effect"] for r in levels)/len(y) if overlap else None
     flag = (len(levels) > 1 and all(crude*r["effect"] < 0 for r in levels)) if overlap else None

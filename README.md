@@ -29,11 +29,13 @@ The Python JSON report stores the same label and reason as the HTML and Markdown
 |---|---|
 | Sample ratio mismatch | Investigate |
 | Too few observations | Need more data |
-| Missing stratum overlap, strict reversal or flagged baseline imbalance | Investigate |
+| Missing stratum overlap, strict reversal flagged baseline imbalance or a single unit supplying all of an arm’s denominator | Investigate |
 | Zero-width interval | Need more data |
 | Entire adjusted interval indicates harm | Do not ship |
 | A Bonferroni-adjusted holdout interval indicates harm, even if the average looks good | Hold rollout |
-| Adjusted interval includes zero | Need more data |
+| Interim look with no earlier flag and interval including zero | Continue sampling |
+| Interim look with no earlier flag and benefit boundary crossed | Review early stop |
+| Final adjusted interval includes zero | Need more data |
 | Adjusted interval indicates improvement and no earlier condition applies | Ship |
 
 **Metric direction.** Use `--direction down` on `causalguard audit` or `direction="down"` in `diagnose` for latency, refund rates or costs. The default is `up`. Effects and segment signs always describe treatment minus control. For example, a negative difference in refund rate is beneficial.
@@ -48,16 +50,34 @@ The workspace supports ratio-of-sums metrics, P99 capping, uptake/Wald estimates
 node web/exp-review.cjs run web/example.csv --config experiment.yaml
 ```
 
+## Planned looks and multiple metrics in Python
+
+For a click-through experiment, analyze **total clicks divided by total impressions** in each arm. Include retention and refunds as secondary user-level means.
+
+```bash
+causalguard audit web/example.csv --unit user_id --treatment treatment \
+  --outcome clicks --denominator impressions --baseline prior_active --strata tier \
+  --secondary retained refund --looks 1000 2000 4000 \
+  --brief ctr.md --html ctr.html --output ctr.json
+```
+
+[Read the example brief](examples/ctr-brief.md) or run `python examples/planned_looks.py` after installation to replay the synthetic file in row order.
+
+| Cumulative units | Adjusted click-through difference | Simultaneous interval | Recommendation |
+|---:|---:|---:|---|
+| 1,000 | +3.27 pp | +1.36 to +5.19 pp | Review early stop |
+| 2,000 | +3.48 pp | +2.13 to +4.82 pp | Review early stop |
+| 4,000 | +3.34 pp | +2.41 to +4.27 pp | Ship |
+
+- **Schedule.** Before collecting data, fix the outcomes, estimator, cumulative sample sizes and stopping rules. Run each look on the complete cumulative sample with the same full schedule. The API checks the current row count. It does not persist earlier looks or enforce preregistration. The replay shows all looks for illustration.
+- **Multiplicity.** Two-sided CUPED intervals use α = 0.05 / (looks × metrics), including the primary. Three looks and three metrics give 99.44444% intervals. The primary interval determines boundary crossing. The report also gives Holm-adjusted p-values within each look multiplied by the number of looks and capped at one. These can differ from interval decisions. Secondary metrics are descriptive for rollout decisions. Holdout leaves form a separate family corrected across leaves and looks. Raw estimates are sensitivity checks.
+- **Ratio inference.** Within each arm we use scores `r + (y - r*d)/mean(d)`, where `r = sum(y)/sum(d)`. These preserve the ratio and capture numerator-denominator covariance. Denominators must be finite and nonnegative with a positive total per arm. Discovery and each holdout leaf recompute scores independently. Inspect sparse denominators before trusting the large-sample approximation.
+- **Sensitivity.** The report shows how CUPED shifts the estimate and the range of raw effects obtained by deleting each unit in turn. The range measures single-unit influence. A sign change merits review. Losing an entire denominator triggers investigation.
+- **Planning.** Sample targets use the corrected interval α and approximate final-look power. They do not estimate expected enrollment under early stopping.
+
 ## Limitations
 
-CausalGuard is designed for **fixed-horizon, independent-unit, two-arm randomized designs** with a common planned treatment probability.
-
-It does **not** currently support:
-- Clustered or sequential designs
-- Time-varying allocation or observational confounding
-- Ratio-of-sums metrics in the Python API (available in the browser workspace)
-- Automatic multiple-testing corrections beyond Bonferroni on discovered leaves
-- Early-stopping bounds
+Use independent randomization units, two arms and a common planned treatment probability. Python supports a fixed horizon or a finite set of planned looks. The browser workflow remains fixed-horizon. Continuous peeking, adaptive allocation, cluster randomization and observational confounding are outside scope. Inference uses approximate per-look tests. An early crossing calls for review of the prespecified stopping policy.
 
 Always verify that baseline features were measured before assignment and that all randomized units are included. An SRM flag suppresses effect estimates by design.
 

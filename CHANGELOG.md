@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 — 2026-12-14
+
+- Add preplanned cumulative looks, simultaneous metric intervals and Holm-adjusted p-values to Python and the CLI.
+- Support ratio-of-sums outcomes, including independent holdout validation and stratified comparisons.
+- Report adjustment shifts and exact raw leave-one-out ranges in JSON, Markdown and HTML.
+- Add a reproducible three-look click-through example.
+
 ## 0.4.0 — 2026-12-14
 
 - Support lower-is-better outcomes and include the recommendation in Python JSON reports.

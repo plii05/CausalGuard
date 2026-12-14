@@ -12,9 +12,9 @@ def validate_plan(mde, power, daily_users):
         raise ValueError("daily_users requires an mde and positive finite traffic")
 
 
-def plan(variances, probability, mde, power, daily_users):
-    multiplier = ((norm.isf(.025) + norm.ppf(power)) / mde) ** 2
-    result = dict(mde=mde, power=power, alpha=.05, daily_users=daily_users)
+def plan(variances, probability, mde, power, daily_users, alpha=.05):
+    multiplier = ((norm.isf(alpha/2) + norm.ppf(power)) / mde) ** 2
+    result = dict(mde=mde, power=power, alpha=alpha, daily_users=daily_users)
     for key, (control, treated) in variances.items():
         scale = control / (1-probability) + treated / probability
         total = ceil(scale * multiplier) if scale > 0 else None

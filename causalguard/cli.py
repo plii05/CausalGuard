@@ -18,6 +18,10 @@ def main():
         audit.add_argument("--"+key, required=True)
     audit.add_argument("--features", nargs="*", default=[])
     audit.add_argument("--strata")
+    audit.add_argument("--denominator", help="Use sum(outcome) / sum(denominator) per arm")
+    audit.add_argument("--secondary", nargs="+", default=[], help="Additional mean metrics")
+    audit.add_argument("--looks", type=int, nargs="+",
+                       help="All preplanned cumulative sample sizes, including the current one")
     audit.add_argument("--direction", choices=["up", "down"], default="up",
                        help="Desired outcome direction (default: up). Use down for costs or latency.")
     audit.add_argument("--expected-treatment", type=float, default=.5)
