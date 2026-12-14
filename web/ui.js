@@ -19,13 +19,16 @@ function recommendLabel(r){
  if(r.status==='investigate_srm') return [L('建议核查','Investigate'), L('分流异常，效应估计已暂停。','Sample ratio mismatch; effect estimates suppressed.')];
  if(r.status==='insufficient_arm_data') return [L('需要更多数据','Need more data'), L('组内样本不足。','Insufficient observations in one or both arms.')];
  if(!r.cuped) return [L('需要更多数据','Need more data'), L('无法估计效应。','No effect estimate available.')];
- const adj=r.cuped.adjusted, lo=adj.ci[0], hi=adj.ci[1], effect=adj.effect;
- const crosses=lo<=0&&hi>=0;
- const negSeg=r.cate&&r.cate.segments&&r.cate.segments.some(s=>s.direction==='negative');
- if(crosses) return negSeg ? [L('谨慎上线','Ship with caution'), L('总体区间跨零，且存在负向人群。','Overall interval crosses zero and a negative segment exists.')] : [L('需要更多数据','Need more data'), L('CUPED 区间跨零。','CUPED interval crosses zero.')];
- if(effect>0&&lo>0) return negSeg ? [L('谨慎上线','Ship with caution'), L('总体正向但存在负向人群。','Overall positive but a negative holdout segment exists.')] : [L('建议上线','Ship'), L('总体 CUPED 效应正向且区间不跨零。','Overall CUPED effect positive and interval excludes zero.')];
- if(effect<0&&hi<0) return [L('不建议上线','Do not ship'), L('总体 CUPED 效应负向且区间不跨零。','Overall CUPED effect negative and interval excludes zero.')];
- return [L('需要更多数据','Need more data'), L('效应方向不明确。','Effect direction inconclusive.')];
+ if(r.simpson?.strict_reversal===null) return [L('建议核查','Investigate'),L('部分分层缺少对照组或实验组。','Some strata lack an arm. Check overlap before interpreting effects.')];
+ if(r.simpson?.strict_reversal) return [L('建议核查','Investigate'),L('汇总结果与各层方向相反，请先核查人群构成。','Pooled and within-stratum effects disagree. Check population composition.')];
+ if(r.health?.balance?.some(row=>row.flagged)) return [L('建议核查','Investigate'),L('请先核查实验前特征失衡的原因。','Check flagged baseline imbalances before deciding on rollout.')];
+ const adj=r.cuped.adjusted, down=r.metadata?.direction==='down';
+ const [lo,hi]=down?[-adj.ci[1],-adj.ci[0]]:adj.ci;
+ if(hi<=lo||adj.variance===0) return [L('需要更多数据','Need more data'),L('未观察到变异，请核查指标并补充数据。','No measurable variation. Verify the metric and collect more data.')];
+ if(hi<0) return [L('不建议上线','Do not ship'),L('CUPED 95% 区间整体指向恶化。','The entire CUPED 95% interval indicates deterioration.')];
+ if(r.cate?.segments?.some(s=>s.direction===(down?'positive':'negative'))) return [L('暂缓全量上线','Hold rollout'),L('独立验证集显示部分人群受损，建议先针对该人群复验。','A holdout segment shows harm. Replicate the finding before broad rollout.')];
+ if(lo<=0) return [L('需要更多数据','Need more data'),L('CUPED 95% 区间包含零。','The CUPED 95% interval includes zero.')];
+ return [L('建议上线','Ship'),L('CUPED 95% 区间整体指向改善，未发现明确受损人群。','The CUPED 95% interval indicates improvement with no flagged segment harm.')];
 }
 function effects(r){
  if(!r.cuped)return block(L("效应估计已暂停","Effect estimation paused"),L("SRM 检验发现异常。本场景仅展示描述性统计。","The allocation check flagged a mismatch. Only descriptive statistics are available."),L("<button id=\"tohealth\">查看实验健康</button>","<button id=\"tohealth\">View experiment health</button>"));

@@ -49,12 +49,12 @@ function analyzeCSV(data,cols,p){
   const dx=means[1].x-means[0].x,dy=means[1].y-means[0].y,scale=Math.sqrt((vx[0]+vx[1])/2);
   result.baseline={means:means.map(v=>v.x),smd:scale?dx/scale:null,flagged:scale?Math.abs(dx/scale)>=.1:dx!==0};
   result.groups=means.map(v=>v.y);
+  if(result.srm)return result;
   if(strata.size){
     const levels=Array.from(strata,([label,gs])=>({label,n:gs.map(g=>g.n),effect:gs.every(g=>g.n)?gs[1].sum/gs[1].n-gs[0].sum/gs[0].n:null}));
     const overlap=levels.every(l=>l.effect!==null);
     result.strata={levels,standardized:overlap?levels.reduce((s,l)=>s+l.effect*(l.n[0]+l.n[1])/n,0):null,reversal:overlap?(levels.length>1&&levels.every(l=>dy*l.effect<0)):null};
   }
-  if(result.srm)return result;
   const vr=vy[0]/sizes[0]+vy[1]/sizes[1];let theta=xx?xy/xx:0,va=0,valid=xx>0;
   if(valid)groups.forEach((g,a)=>g.forEach(r=>{
     const x=r.x-means[a].x,h=1/g.length+x*x/xx;

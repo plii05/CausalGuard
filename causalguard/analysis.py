@@ -3,18 +3,22 @@ import numpy as np
 import pandas as pd
 from pandas.api.types import is_numeric_dtype
 
+from .report import recommend
 from .planning import plan, validate_plan
 from .segments import discover
 from .stats import cuped, health, reversal
 
 
 def diagnose(data, *, unit, treatment, outcome, baseline, features=(), strata=None,
-             expected_treatment=.5, seed=42, learner="t", mde=None, power=.8, daily_users=None):
+             expected_treatment=.5, seed=42, learner="t", mde=None, power=.8, daily_users=None,
+             direction="up"):
     """Audit one row per randomized unit. Treatment is numeric 0/1.
     
     All features, baseline and strata must be measured before assignment.
     Returns a JSON-compatible dictionary. See README for inference assumptions.
     """
+    if direction not in ("up", "down"):
+        raise ValueError("direction must be up or down")
     if isinstance(features, str):
         raise ValueError("features must be a sequence of column names")
     validate_plan(mde, power, daily_users)
@@ -43,11 +47,11 @@ def diagnose(data, *, unit, treatment, outcome, baseline, features=(), strata=No
     audit = health(arm, expected_treatment, design)
     estimable = min(np.bincount(arm, minlength=2)) >= 2
     report = dict(health=audit, status="analyzed", simpson=None)
-    report["metadata"] = dict(version="0.2.0", seed=seed, unit=unit, outcome=outcome,
+    report["metadata"] = dict(version="0.4.0", direction=direction, seed=seed, unit=unit, outcome=outcome,
                               treatment=treatment, baseline=baseline, features=features,
                               strata=strata, learner=learner, expected_treatment=expected_treatment,
                               n=len(data), mde=mde, power=power, daily_users=daily_users)
-    if estimable and strata:
+    if estimable and strata and not audit["srm"]:
         report["simpson"] = reversal(y, arm, data[strata].to_numpy())
     if audit["srm"]:
         report["status"] = "investigate_srm"
@@ -58,4 +62,6 @@ def diagnose(data, *, unit, treatment, outcome, baseline, features=(), strata=No
         if mde is not None:
             report["planning"] = plan(report["cuped"]["arm_variances"], expected_treatment,
                                       mde, power, daily_users)
+    label, reason = recommend(report)
+    report["recommendation"] = dict(label=label, reason=reason)
     return report

@@ -51,12 +51,12 @@ function analyzeCSV(data,cols,p){
   const dx=means[1].x-means[0].x,dy=means[1].y-means[0].y,scale=Math.sqrt((vx[0]+vx[1])/2);
   result.baseline={means:means.map(v=>v.x),smd:scale?dx/scale:null,flagged:scale?Math.abs(dx/scale)>=.1:dx!==0};
   result.groups=means.map(v=>v.y);
+  if(result.srm)return result;
   if(strata.size){
     const levels=Array.from(strata,([label,gs])=>({label,n:gs.map(g=>g.n),effect:gs.every(g=>g.n)?gs[1].sum/gs[1].n-gs[0].sum/gs[0].n:null}));
     const overlap=levels.every(l=>l.effect!==null);
     result.strata={levels,standardized:overlap?levels.reduce((s,l)=>s+l.effect*(l.n[0]+l.n[1])/n,0):null,reversal:overlap?(levels.length>1&&levels.every(l=>dy*l.effect<0)):null};
   }
-  if(result.srm)return result;
   const vr=vy[0]/sizes[0]+vy[1]/sizes[1];let theta=xx?xy/xx:0,va=0,valid=xx>0;
   if(valid)groups.forEach((g,a)=>g.forEach(r=>{
     const x=r.x-means[a].x,h=1/g.length+x*x/xx;
@@ -88,7 +88,7 @@ function decision(r,data,cols,s){
    Object.assign(result.guardrail,{effect:g.effect,interval:g.ci,benefit_interval:guardCI,status:guardCI[1]<-tol?'breach':guardCI[0]>=-tol?'within':'uncertain'});
  }
  const primary=result.primary.status,guard=result.guardrail?.status;
- result.status=guard==='breach'?'breach':(r.baseline?.flagged||r.strata?.reversal)?'review':primary==='missed'?'missed':primary==='met'&&guard!=='uncertain'?'met':primary==='unset'&&!guard?'unset':'uncertain';
+ result.status=guard==='breach'?'breach':(r.baseline?.flagged||r.strata?.reversal===null||r.strata?.reversal)?'review':primary==='missed'?'missed':primary==='met'&&guard!=='uncertain'?'met':primary==='unset'&&!guard?'unset':'uncertain';
  return result;
 }
 
@@ -259,7 +259,7 @@ function jointDecision(r,data,c,s){
  }
  const bad=r.discovery.leaves.some(v=>v.status===(s.direction==='down'?'up':'down'));
  b.segment_warning=bad;
- b.status=b.guards.some(g=>g.status==='breach')?'breach':r.baseline?.flagged||r.strata?.reversal?'review':bad?'isolate':b.primary.status==='missed'?'missed':b.primary.status==='met'&&b.guards.every(g=>g.status==='within')?'met':b.primary.status==='unset'&&!guards.length?'unset':'uncertain';
+ b.status=b.guards.some(g=>g.status==='breach')?'breach':r.baseline?.flagged||r.strata?.reversal===null||r.strata?.reversal?'review':bad?'isolate':b.primary.status==='missed'?'missed':b.primary.status==='met'&&b.guards.every(g=>g.status==='within')?'met':b.primary.status==='unset'&&!guards.length?'unset':'uncertain';
  return b;
 }
 function review(data,c,p,s){

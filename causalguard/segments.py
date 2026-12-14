@@ -53,7 +53,8 @@ def discover(design, arm, y, seed, learner="t", probability=.5):
         if min(n) >= 10:
             estimate = contrast(y[rows], arm[rows], alpha=.05/tree.get_n_leaves())
             lo, hi = estimate["ci"]
-            result.update(estimate, direction="positive" if lo > 0 else
+            result.update(estimate, direction="uncertain" if estimate["variance"] == 0 else
+                          "positive" if lo > 0 else
                           "negative" if hi < 0 else "uncertain")
         segments.append(result)
 

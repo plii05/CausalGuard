@@ -23,7 +23,22 @@ Open `web/offline.html` or run `python -m http.server 8000 --directory web` for 
 | HTML report | `--html report.html` | Shareable offline summary with recommendation in the header |
 | Markdown brief | `--brief brief.md` | Concise decision note that opens with a clear recommendation label |
 
-The brief and HTML report include an explicit recommendation (`Investigate`, `Need more data`, `Ship`, `Ship with caution`, or `Do not ship`) together with a short reason. Rules are transparent and conservative.
+The Python JSON report stores the same label and reason as the HTML and Markdown outputs under `recommendation`. The three built-in browser scenarios use these rules too.
+
+| First matching condition | Recommendation |
+|---|---|
+| Sample ratio mismatch | Investigate |
+| Too few observations | Need more data |
+| Missing stratum overlap, strict reversal or flagged baseline imbalance | Investigate |
+| Zero-width interval | Need more data |
+| Entire adjusted interval indicates harm | Do not ship |
+| A Bonferroni-adjusted holdout interval indicates harm, even if the average looks good | Hold rollout |
+| Adjusted interval includes zero | Need more data |
+| Adjusted interval indicates improvement and no earlier condition applies | Ship |
+
+**Metric direction.** Use `--direction down` on `causalguard audit` or `direction="down"` in `diagnose` for latency, refund rates or costs. The default is `up`. Effects and segment signs always describe treatment minus control. For example, a negative difference in refund rate is beneficial.
+
+The seeded retention example returns **Hold rollout**. [View the decision brief](examples/retention-brief.md). A favorable label does not rule out harm in untested segments. For minimum business improvements and guardrail checks, use the CSV workspace below.
 
 ## Browser workspace
 

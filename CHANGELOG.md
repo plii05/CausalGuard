@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 — 2026-12-14
+
+- Support lower-is-better outcomes and include the recommendation in Python JSON reports.
+- Pause broad rollout for validated segment harm and flag imbalances or missing overlap for review.
+- Suppress stratified estimates on SRM and handle missing values in Markdown exports.
+
 ## 0.3.2 — 2026-12-07
 
 - Browser workspace summary now displays an explicit recommendation label and reason that matches the Python `recommend()` rules.

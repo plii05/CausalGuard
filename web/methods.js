@@ -78,7 +78,7 @@ function jointDecision(r,data,c,s){
  }
  const bad=r.discovery.leaves.some(v=>v.status===(s.direction==='down'?'up':'down'));
  b.segment_warning=bad;
- b.status=b.guards.some(g=>g.status==='breach')?'breach':r.baseline?.flagged||r.strata?.reversal?'review':bad?'isolate':b.primary.status==='missed'?'missed':b.primary.status==='met'&&b.guards.every(g=>g.status==='within')?'met':b.primary.status==='unset'&&!guards.length?'unset':'uncertain';
+ b.status=b.guards.some(g=>g.status==='breach')?'breach':r.baseline?.flagged||r.strata?.reversal===null||r.strata?.reversal?'review':bad?'isolate':b.primary.status==='missed'?'missed':b.primary.status==='met'&&b.guards.every(g=>g.status==='within')?'met':b.primary.status==='unset'&&!guards.length?'unset':'uncertain';
  return b;
 }
 function review(data,c,p,s){

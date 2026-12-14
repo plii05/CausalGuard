@@ -54,7 +54,8 @@
     ]
   },
   "metadata": {
-    "version": "0.2.0",
+    "version": "0.4.0",
+    "direction": "up",
     "seed": 42,
     "unit": "user_id",
     "outcome": "retained",
@@ -172,5 +173,9 @@
       "total_units": 13522,
       "recruitment_days": 14
     }
+  },
+  "recommendation": {
+    "label": "Hold rollout",
+    "reason": "A holdout segment shows harm. Replicate the finding before broad rollout."
   }
 }

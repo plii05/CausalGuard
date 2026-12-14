@@ -13,8 +13,25 @@ const risk=review(d,{...c,y:8},.5,{...s,winsor:true});
 assert(risk.winsor.reduction>0&&risk.discovery.p99_discovery_cutoff>0);
 const weak={...d,rows:d.rows.map(row=>{const a=row.slice();a[9]='0';return a})};assert.equal(review(weak,c,.5,s).exposure.status,'weak');
 const same=review(d,c,.05,s);assert(same.srm&&!same.exposure&&same.business.status==='blocked');
+assert(!same.strata&&!same.effects);
+const missing={...d,rows:d.rows.map(row=>{const a=row.slice();a[3]=a[1];return a})};
+assert.equal(review(missing,c,.5,{...s,guards:[],model:"off"}).business.status,"review");
 const trend={...d,rows:d.rows.map((row,i)=>{const a=row.slice();a[4]=String((+a[10]<=7?+a[1]*3:0)+(i%3));return a})};assert.equal(review(trend,c,.5,s).trend.attenuation,true);
 fs.writeFileSync(configFile,yamlText(k));const cli=JSON.parse(cp.execFileSync(process.execPath,['exp-review.cjs','run','example.csv','--config',configFile],{encoding:'utf8'}));assert.equal(JSON.stringify(cli.effects),JSON.stringify(r.effects));assert.equal(JSON.stringify(cli.business),JSON.stringify(r.business));assert.equal(JSON.stringify(cli.discovery),JSON.stringify(r.discovery));
 console.log({status:r.business.status,cap:risk.winsor.reduction,ids:f.validation_user_ids.length,cli:'matched'});
 `,{csv:fs.readFileSync('example.csv','utf8'),L:(z,e)=>e,console,fs,assert,cp,process,configFile})
 fs.rmSync(temp,{recursive:true});
+
+// Compare the static demo against the same decision cases as the Python API.
+const ui = fs.readFileSync('ui.js', 'utf8').split("$('scene').onchange")[0];
+const fixtures = require('./recommendations.json');
+vm.runInNewContext(fs.readFileSync('data.js','utf8') + '\n' + ui + `
+for (const [direction, ci, segment, expected] of fixtures) {
+  const r = {metadata:{direction}, cuped:{adjusted:{ci}}, cate:{segments:[{direction:segment}]}};
+  assert.equal(recommendLabel(r)[0], expected);
+}
+for (const key of ['t','x']) {
+  const labels = cases.map(scene => recommendLabel(scene[key])[0]);
+  assert.equal(labels.join(), 'Hold rollout,Investigate,Investigate');
+}
+`, {assert, fixtures, L:(zh,en)=>en});

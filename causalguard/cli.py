@@ -18,6 +18,8 @@ def main():
         audit.add_argument("--"+key, required=True)
     audit.add_argument("--features", nargs="*", default=[])
     audit.add_argument("--strata")
+    audit.add_argument("--direction", choices=["up", "down"], default="up",
+                       help="Desired outcome direction (default: up). Use down for costs or latency.")
     audit.add_argument("--expected-treatment", type=float, default=.5)
     for sub in (demo, audit):
         sub.add_argument("--learner", choices=["t", "x"], default="t")
