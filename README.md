@@ -4,7 +4,11 @@
 
 A Python library and browser workspace for auditing two-arm randomized experiments. Check whether traffic arrived as planned, measure precision gains from pre-experiment covariates (CUPED), discover heterogeneous treatment effects, and produce a portable decision brief with an explicit recommendation.
 
-**Case study.** The default simulation has 24,000 users. Standard users (80%) have a +3.5 pp retention effect; premium users (20%) have −14 pp. The overall true effect is exactly zero. The tools surface the hidden harm.
+**[Cookie Cats · 90,189 players](https://causalguard-experiment-lab.bushyolive1024.chatgpt.site/cookie-cats.html)** · [Business analysis and reproduction](docs/cookie-cats.zh-CN.md) · [Aggregate JSON](web/cookie-cats.json)
+
+Moving the first wait from level 30 to 40 reduced observed day 7 retention from 19.02% to 18.20% (−0.82 pp, Bonferroni interval −1.40 to −0.24 pp). Keep level 30 pending an allocation audit. Under an assumed 50/50 split, SRM p = 0.00861. The public file has no pre-assignment covariates, so this case uses unadjusted estimates. Player records are not included.
+
+**Simulated case.** The default simulation has 24,000 users. Standard users (80%) have a +3.5 pp retention effect; premium users (20%) have −14 pp. The overall true effect is exactly zero. The tools surface the hidden harm.
 
 ## Quick start
 

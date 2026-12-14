@@ -1,0 +1,119 @@
+{
+  "players": 90189,
+  "groups": [
+    "gate_30",
+    "gate_40"
+  ],
+  "assumed_allocation": 0.5,
+  "health": {
+    "counts": [
+      44700,
+      45489
+    ],
+    "expected": [
+      45094.5,
+      45094.5
+    ],
+    "chi2": 6.9024049496058275,
+    "p_value": 0.008607987810836262,
+    "srm": false,
+    "balance": []
+  },
+  "srm_threshold": 0.001,
+  "status": "analyzed",
+  "zero_rounds": 3994,
+  "capped_players": 898,
+  "testing": {
+    "sizes": [
+      90189
+    ],
+    "current": 1,
+    "family_size": 2,
+    "alpha": 0.05,
+    "interval_alpha": 0.025
+  },
+  "retention": {
+    "retention_7": {
+      "returned": [
+        8502,
+        8279
+      ],
+      "rates": [
+        0.19020134228187918,
+        0.18200004396667327
+      ],
+      "effect": -0.008201298315205913,
+      "ci": [
+        -0.014011207152458278,
+        -0.0023913894779535472
+      ],
+      "variance": 6.718685655396484e-06,
+      "p_value": 0.001556530181006654,
+      "holm_p": 0.003113060362013308
+    },
+    "retention_1": {
+      "returned": [
+        20034,
+        20119
+      ],
+      "rates": [
+        0.4481879194630872,
+        0.44228274967574577
+      ],
+      "effect": -0.005905169787341458,
+      "ci": [
+        -0.013324177574503222,
+        0.001513837999820306
+      ],
+      "variance": 1.0955629895442412e-05,
+      "p_value": 0.07441443713953831,
+      "holm_p": 0.07441443713953831
+    }
+  },
+  "p99": 493.0,
+  "maximum": 49854,
+  "decision": "keep_gate_30",
+  "rounds": {
+    "all": {
+      "means": [
+        52.45626398210291,
+        51.29877552814966
+      ],
+      "effect": -1.157488453953249,
+      "ci": [
+        -3.719705116494646,
+        1.404728208588148
+      ],
+      "variance": 1.7089036535453446,
+      "p_value": 0.37592438409326173
+    },
+    "p99": {
+      "means": [
+        49.13583892617449,
+        48.853920728088106
+      ],
+      "effect": -0.2819181980863874,
+      "ci": [
+        -1.3811499138563426,
+        0.8173135176835677
+      ],
+      "variance": 0.31453621418612254,
+      "p_value": 0.615193613123773
+    }
+  },
+  "replication": {
+    "mde": 0.005,
+    "power": 0.8,
+    "alpha": 0.05,
+    "daily_users": null,
+    "raw": {
+      "total_units": 193428,
+      "recruitment_days": null
+    }
+  },
+  "source": {
+    "url": "https://github.com/ryanschaub/Mobile-Games-A-B-Testing-with-Cookie-Cats/blob/ad75e91cd0d5a6e6ca2197e4d8f2ed65a2994e54/cookie_cats.csv",
+    "sha256": "5ab54d761fbddcd50de7b88e4eaf7837cba4569474f50c043a4d17ee342c46bd",
+    "definitions": "https://github.com/ryanschaub/Mobile-Games-A-B-Testing-with-Cookie-Cats/blob/ad75e91cd0d5a6e6ca2197e4d8f2ed65a2994e54/notebook.py"
+  }
+}

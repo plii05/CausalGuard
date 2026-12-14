@@ -1,5 +1,9 @@
 # Changelog
 
+## Cookie Cats case study — 2026-12-14
+
+- Add a reproducible public-data analysis, bilingual interactive retention comparison, allocation caveat, round-count sensitivity and replication plan.
+
 ## 0.6.0 — 2026-12-14
 
 - Align T/X learners, bootstrap sampling, tree rules and Welch holdout intervals across Python, web and offline replay. Historical segment results may change.
