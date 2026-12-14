@@ -1,6 +1,6 @@
 # Cookie Cats 实验复盘｜首次等待应该设在第几关？
 
-[交互案例](https://causalguard-experiment-lab.bushyolive1024.chatgpt.site/cookie-cats.html) · [汇总数据](../web/cookie-cats.json) · [复现脚本](../examples/cookie_cats.py)
+[交互案例](https://plii05.github.io/CausalGuard/cookie-cats.html) · [汇总数据](../web/cookie-cats.json) · [复现脚本](../examples/cookie_cats.py)
 
 **建议保留第 30 关，暂缓把首次等待推迟到第 40 关。** 在这批玩家中，第 40 关组第 7 天留存低 0.82 个百分点。按每万名同类新玩家折算，约少 82 人在第 7 天回访，校正区间对应少 24 至 140 人。次日留存和前 14 天人均游戏局数均未显示明确改善。付费影响仍未知，推广前还要复核分流。
 

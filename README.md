@@ -2,17 +2,17 @@
 
 **English** · [中文说明与文件导航](README.zh-CN.md) · [Design notes / 设计说明](docs/design.zh-CN.md) · [Changelog](CHANGELOG.md)
 
-**[Live demo](https://causalguard-experiment-lab.bushyolive1024.chatgpt.site)** · [![Tests](https://github.com/plii05/CausalGuard/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/plii05/CausalGuard/actions/workflows/tests.yml)
+**[Live demo](https://plii05.github.io/CausalGuard/)** · [![Tests](https://github.com/plii05/CausalGuard/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/plii05/CausalGuard/actions/workflows/tests.yml)
 
 A Python library and browser workspace for auditing two-arm randomized experiments. Check whether traffic arrived as planned, measure precision gains from pre-experiment covariates (CUPED), discover heterogeneous treatment effects, and produce a portable decision brief with an explicit recommendation.
 
-**[Cookie Cats · 90,189 players](https://causalguard-experiment-lab.bushyolive1024.chatgpt.site/cookie-cats.html)** · [Business analysis and reproduction](docs/cookie-cats.zh-CN.md) · [Aggregate JSON](web/cookie-cats.json)
+**[Cookie Cats · 90,189 players](https://plii05.github.io/CausalGuard/cookie-cats.html)** · [Business analysis and reproduction](docs/cookie-cats.zh-CN.md) · [Aggregate JSON](web/cookie-cats.json)
 
 Moving the first wait from level 30 to 40 reduced observed day 7 retention from 19.02% to 18.20% (−0.82 pp, Bonferroni interval −1.40 to −0.24 pp). Keep level 30 pending an allocation audit. Under an assumed 50/50 split, SRM p = 0.00861. The public file has no pre-assignment covariates, so this case uses unadjusted estimates. Player records are not included.
 
 **Simulated case.** The default simulation has 24,000 users. Standard users (80%) have a +3.5 pp retention effect; premium users (20%) have −14 pp. The overall true effect is exactly zero. The tools surface the hidden harm.
 
-**[Reliability dashboard](https://causalguard-experiment-lab.bushyolive1024.chatgpt.site/reliability.html)** · [Results](web/reliability.json) · [Simulation code](examples/reliability.py)
+**[Reliability dashboard](https://plii05.github.io/CausalGuard/reliability.html)** · [Results](web/reliability.json) · [Simulation code](examples/reliability.py)
 
 In 2,000 paired trials of 4,000 users, checking two null outcomes at three planned looks gave at least one false alarm in 20.25% of trials without correction and 3.70% after correction. [See assumptions and limits](#simulation-validation).
 
@@ -80,7 +80,7 @@ The seeded retention example returns **Hold rollout**. [View the decision brief]
 
 ## Browser workspace
 
-[Run the click-through example](https://causalguard-experiment-lab.bushyolive1024.chatgpt.site/import.html?demo=ctr) and switch between 1,000, 2,000 and 4,000 units. Each switch restores the example defaults. Download the current sample and YAML together for replay.
+[Run the click-through example](https://plii05.github.io/CausalGuard/import.html?demo=ctr) and switch between 1,000, 2,000 and 4,000 units. Each switch restores the example defaults. Download the current sample and YAML together for replay.
 
 For your own CSV, select a numerator and denominator or a user mean. Enter the full cumulative schedule and choose secondary outcomes. The browser shows corrected intervals, Holm-adjusted p-values, arm totals and single-unit sensitivity. Optional guardrails join the correction family using raw differences. Secondary outcomes use CUPED. Python, the browser, offline HTML and Node replay use the same deterministic segment algorithm. See [segment reproducibility](#segment-reproducibility).
 

@@ -1,6 +1,6 @@
 # CausalGuard · A/B 实验诊断工作台
 
-[English](README.md) · **中文** · [在线演示](https://causalguard-experiment-lab.bushyolive1024.chatgpt.site/) · [设计说明](docs/design.zh-CN.md) · [更新记录](CHANGELOG.md)
+[English](README.md) · **中文** · [在线演示](https://plii05.github.io/CausalGuard/) · [设计说明](docs/design.zh-CN.md) · [更新记录](CHANGELOG.md)
 
 CausalGuard 帮助实验分析师和产品负责人判断一项改动是否值得上线。它先检查分流，再估计整体效果，最后用独立样本验证哪些人群可能受损。可以直接在浏览器中分析 CSV，也可以用 Python 批量生成报告。
 
@@ -8,10 +8,10 @@ CausalGuard 帮助实验分析师和产品负责人判断一项改动是否值�
 
 | 问题 | 打开案例 | 重点看什么 |
 |---|---|---|
-| 把首次等待从第 30 关推迟到第 40 关，能提高留存吗？ | [Cookie Cats 真实实验](https://causalguard-experiment-lab.bushyolive1024.chatgpt.site/cookie-cats) | 第 7 日留存、分流假设与上线建议 |
-| 整体留存持平，是否可以全量上线？ | [模拟留存实验](https://causalguard-experiment-lab.bushyolive1024.chatgpt.site/) | 切换 T/X 学习器，查看高价值用户在独立验证集中的变化 |
-| 多次查看点击率，会增加误报吗？ | [点击率实验](https://causalguard-experiment-lab.bushyolive1024.chatgpt.site/import.html?demo=ctr) | 在 1,000、2,000、4,000 人三个节点比较校正区间 |
-| 小样本能完整找出受损人群吗？ | [统计可靠性验证](https://causalguard-experiment-lab.bushyolive1024.chatgpt.site/reliability) | 切换样本量，区分发现部分人群和完整识别 |
+| 把首次等待从第 30 关推迟到第 40 关，能提高留存吗？ | [Cookie Cats 真实实验](https://plii05.github.io/CausalGuard/cookie-cats.html) | 第 7 日留存、分流假设与上线建议 |
+| 整体留存持平，是否可以全量上线？ | [模拟留存实验](https://plii05.github.io/CausalGuard/) | 切换 T/X 学习器，查看高价值用户在独立验证集中的变化 |
+| 多次查看点击率，会增加误报吗？ | [点击率实验](https://plii05.github.io/CausalGuard/import.html?demo=ctr) | 在 1,000、2,000、4,000 人三个节点比较校正区间 |
+| 小样本能完整找出受损人群吗？ | [统计可靠性验证](https://plii05.github.io/CausalGuard/reliability.html) | 切换样本量，区分发现部分人群和完整识别 |
 
 ### 真实案例的决策依据
 
@@ -31,7 +31,7 @@ Cookie Cats 共有 90,189 名玩家。首次等待推迟到第 40 关后，第 7
 
 ## 快速使用
 
-**网页端**可直接打开[上传页面](https://causalguard-experiment-lab.bushyolive1024.chatgpt.site/import.html)，用[示例 CSV](web/example.csv) 试跑。需要离线使用时，下载 [offline.html](web/offline.html) 后在浏览器打开。数据在本机处理。
+**网页端**可直接打开[上传页面](https://plii05.github.io/CausalGuard/import.html)，用[示例 CSV](web/example.csv) 试跑。需要离线使用时，下载 [offline.html](web/offline.html) 后在浏览器打开。数据在本机处理。
 
 **Python 端**需要 Python 3.10 或更高版本。在仓库根目录运行以下命令，生成 [Markdown 决策简报](examples/retention-brief.md)、离线 HTML 和 JSON 报告。
 
