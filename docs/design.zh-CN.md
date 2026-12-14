@@ -1,4 +1,6 @@
-# CausalGuard 0.2 设计说明
+# CausalGuard 设计说明
+
+[中文首页](../README.zh-CN.md) · [真实实验复盘](cookie-cats.zh-CN.md) · [统计验证](../README.md#simulation-validation)
 
 ## 使用者与分析边界
 
@@ -41,7 +43,7 @@ flowchart TD
   C --> R
   E --> R
   R --> J["JSON / Python 字典"]
-  R --> W["离线 HTML"]
+  R --> W["离线 HTML 与 Markdown 简报"]
 ```
 
 公共函数保持关键字参数兼容。分析编排位于 analysis.py；stats.py 和 planning.py 负责统计量；segments.py 共享人群划分和验证，只替换候选效应的估计方法；report.py 只读取结果。命令行不自行计算统计量。报告携带包版本、输入字段与随机种子，以便核对运行条件。

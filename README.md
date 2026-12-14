@@ -1,5 +1,7 @@
 # CausalGuard
 
+**English** · [中文说明与文件导航](README.zh-CN.md) · [Design notes / 设计说明](docs/design.zh-CN.md) · [Changelog](CHANGELOG.md)
+
 **[Live demo](https://causalguard-experiment-lab.bushyolive1024.chatgpt.site)** · [![Tests](https://github.com/plii05/CausalGuard/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/plii05/CausalGuard/actions/workflows/tests.yml)
 
 A Python library and browser workspace for auditing two-arm randomized experiments. Check whether traffic arrived as planned, measure precision gains from pre-experiment covariates (CUPED), discover heterogeneous treatment effects, and produce a portable decision brief with an explicit recommendation.
@@ -13,6 +15,17 @@ Moving the first wait from level 30 to 40 reduced observed day 7 retention from 
 **[Reliability dashboard](https://causalguard-experiment-lab.bushyolive1024.chatgpt.site/reliability.html)** · [Results](web/reliability.json) · [Simulation code](examples/reliability.py)
 
 In 2,000 paired trials of 4,000 users, checking two null outcomes at three planned looks gave at least one false alarm in 20.25% of trials without correction and 3.70% after correction. [See assumptions and limits](#simulation-validation).
+
+## Repository map
+
+| Directory | What to look for |
+|---|---|
+| [causalguard/](causalguard/) | Python API, statistical methods, segment discovery, CLI and report generation |
+| [web/](web/) | Browser workspace, sample CSV, offline HTML and Node.js replay |
+| [examples/](examples/) | Reproducible analyses, simulation scripts and example decision briefs |
+| [docs/](docs/) | [Design notes](docs/design.zh-CN.md) and [Cookie Cats analysis](docs/cookie-cats.zh-CN.md) in Chinese |
+| [tests/](tests/) | Statistical checks, decision rules and Python–JavaScript parity tests |
+| [scripts/](scripts/) | Rebuild the simulated cases and offline tools |
 
 ## Quick start
 
@@ -52,7 +65,7 @@ The Python JSON report stores the same label and reason as the HTML and Markdown
 |---|---|
 | Sample ratio mismatch | Investigate |
 | Too few observations | Need more data |
-| Missing stratum overlap, strict reversal flagged baseline imbalance or a single unit supplying all of an arm’s denominator | Investigate |
+| Missing stratum overlap, strict reversal, flagged baseline imbalance or a single unit supplying all of an arm’s denominator | Investigate |
 | Zero-width interval | Need more data |
 | Entire adjusted interval indicates harm | Do not ship |
 | A Bonferroni-adjusted holdout interval indicates harm, even if the average looks good | Hold rollout |
