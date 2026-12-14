@@ -71,7 +71,7 @@ function discoverUploaded(d,cols,s,r){
  for(let i=0;i<rows.length;i++){let node=partition;while(node.split)node=node.split.test(i)?node.left:node.right;leaves[node.index].count++}
  if(leaves.some(l=>l.count<Math.ceil(rows.length*.05)))return {...out,status:'no_split'};
  for(const i of hold){let node=partition;while(node.split)node=node.split.test(i)?node.left:node.right;leaves[node.index].groups[+rows[i][cols.arm]].push(i)}
- let low=0,high=8;for(let k=0;k<40;k++){const z=(low+high)/2;if(erfc(z/Math.sqrt(2))>.05/leaves.length)low=z;else high=z}
+ let low=0,high=8;for(let k=0;k<40;k++){const z=(low+high)/2;if(erfc(z/Math.sqrt(2))>.05/leaves.length/(s.looks?.length||1))low=z;else high=z}
  for(const leaf of leaves){
    const ns=leaf.groups.map(g=>g.length),v={rule:leaf.rule,conditions:leaf.conditions,share:leaf.count/rows.length,counts:ns,status:'small'};
    if(Math.min(...ns)>=20){

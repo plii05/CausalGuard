@@ -63,26 +63,26 @@ function trendReport(data,c,col,den,dir){
 function jointDecision(r,data,c,s){
  const guards=s.guards;
  const b=decision(r,data,c,{...s,guard:-1});
- b.guards=[];b.family_size=1+guards.length;
+ b.guards=[];b.family_size=r.testing.family_size;
  if(!r.effects){b.guards=guards.map(g=>({metric:data.head[g.column],direction:g.direction,tolerance:g.tolerance,status:'blocked'}));return b}
- const z=critical(b.family_size);
+
  function assess(est,dir,floor,isGuard){
-   const x=interval((dir==='down'?-1:1)*est.effect,est.variance,z);
+   const x={ci:dir==='down'?[-est.ci[1],-est.ci[0]]:est.ci};
    return {benefit_interval:x.ci,status:floor===null?'unset':est.variance<=0?'uncertain':x.ci[0]>=floor?(isGuard?'within':'met'):x.ci[1]<floor?(isGuard?'breach':'missed'):'uncertain'};
  }
  Object.assign(b.primary,assess(r.effects.adjusted,s.direction,b.primary.minimum,false));
  for(const g of guards){
    if(g.tolerance===''||!Number.isFinite(+g.tolerance)||+g.tolerance<0)throw Error(L('每个保护指标都需要非负容忍值。','Every guardrail needs a nonnegative tolerance.'));
-   const est=analyzeCSV(data,{...c,y:g.column},r.planned).effects.raw;
+   const est=r.metrics.find(m=>m.role==='guard'&&m.metric===data.head[g.column]);
    b.guards.push({metric:data.head[g.column],direction:g.direction,tolerance:+g.tolerance,effect:est.effect,...assess(est,g.direction,-g.tolerance,true)});
  }
  const bad=r.discovery.leaves.some(v=>v.status===(s.direction==='down'?'up':'down'));
  b.segment_warning=bad;
- b.status=b.guards.some(g=>g.status==='breach')?'breach':r.baseline?.flagged||r.strata?.reversal===null||r.strata?.reversal?'review':bad?'isolate':b.primary.status==='missed'?'missed':b.primary.status==='met'&&b.guards.every(g=>g.status==='within')?'met':b.primary.status==='unset'&&!guards.length?'unset':'uncertain';
+ b.status=b.guards.some(g=>g.status==='breach')?'breach':r.sensitivity.undefined_deletions||r.baseline?.flagged||r.strata?.reversal===null||r.strata?.reversal?'review':bad?'isolate':b.primary.status==='missed'?'missed':b.primary.status==='met'&&b.guards.every(g=>g.status==='within')?'met':b.primary.status==='unset'&&b.guards.every(g=>g.status==='within')?'unset':'uncertain';
  return b;
 }
 function review(data,c,p,s){
- const deny=[c.arm,c.unit,c.y,s.den,s.exposure,s.day,...s.guards.map(g=>g.column)].filter(j=>j>=0);
+ const deny=[c.arm,c.unit,c.y,s.den,s.exposure,s.day,...(s.secondary||[]),...s.guards.map(g=>g.column)].filter(j=>j>=0);
  if(new Set(deny).size!==deny.length||deny.includes(c.base)||deny.includes(c.seg)||s.features.some(j=>deny.includes(j)))throw Error(L('列角色冲突：结果、触达、时间和保护指标不能兼作实验前特征。','Conflicting roles: outcomes, exposure, time and guardrails cannot be baseline features.'));
  let d=data,r=analyzeCSV(data,c,p);
  if(s.winsor){
@@ -103,8 +103,11 @@ function review(data,c,p,s){
      const ls=r.strata.levels,ok=ls.every(l=>l.effect!==null);r.strata.standardized=ok?ls.reduce((n,l)=>n+l.effect*(l.n[0]+l.n[1])/r.n,0):null;r.strata.reversal=ok?ls.length>1&&ls.every(l=>l.effect*crude<0):null}
  }
  r.metric_type=s.den>=0?'ratio':'mean';
+ r.testing=testPlan(r.n,p,s);
+ infer(r,data,d,c,s);
  r.discovery=discoverUploaded(data,c,s,r);
  r.business=jointDecision(r,data,c,s);
+ r.recommendation=nextDecision(r,s);
  if(r.effects&&s.exposure>=0)r.exposure=exposureReport(d,c,s.exposure,r.effects.raw,s.den);
  if(r.effects&&s.day>=0)r.trend=trendReport(d,c,s.day,s.den,s.direction);
  return r;

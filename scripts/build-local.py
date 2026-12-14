@@ -7,7 +7,7 @@ def section(name,start,end):return read(name).split(start,1)[1].split(end,1)[0]
 decision='function decision('+section('decision.js','function decision(','function decisionView')
 discovery=read('discovery.js').split('function discoveryView')[0]
 planning='function calculatePlan('+section('workflow.js','function calculatePlan(','function attachPlanner')
-cli='#!/usr/bin/env node\nconst L=(zh,en)=>en;\n'+'\n'.join([read('engine.js'),decision,discovery,read('methods.js'),read('config.js'),planning])+'''
+cli='#!/usr/bin/env node\nconst L=(zh,en)=>en;\n'+'\n'.join([read('engine.js'),read('inference.js'),decision,discovery,read('methods.js'),read('config.js'),planning])+'''
 const fs=require('node:fs');
 try{
  const [command,file,option,configPath]=process.argv.slice(2);

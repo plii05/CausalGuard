@@ -1,5 +1,10 @@
 # Changelog
 
+## Web update — 2026-12-14
+
+- Add three-look click-through replay, secondary outcomes, corrected intervals, Holm p-values and influence diagnostics in the browser, offline workspace and Node runner.
+- Check all three looks against Python reference values.
+
 ## 0.5.0 — 2026-12-14
 
 - Add preplanned cumulative looks, simultaneous metric intervals and Holm-adjusted p-values to Python and the CLI.

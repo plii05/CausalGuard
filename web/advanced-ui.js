@@ -3,14 +3,14 @@ function optionalColumn(id,label,index,options){
 }
 function advancedSettings(){
  if(!el('metricKind'))return {};
- return {kind:el('metricKind').value,den:el('metricKind').value==='ratio'?+el('den').value:-1,winsor:el('cap99').checked,
+ return {lookText:el('looks').value,secondary:[...document.querySelectorAll('#secondary input:checked')].map(i=>+i.value),kind:el('metricKind').value,den:el('metricKind').value==='ratio'?+el('den').value:-1,winsor:el('cap99').checked,
  exposure:+el('exposure').value,day:+el('day').value,more:[...document.querySelectorAll('.guard-row')].map(row=>({
  column:+row.querySelector('select').value,direction:row.querySelector('.guard-dir').value,tolerance:row.querySelector('input').value}))};
 }
 function advancedForm(s,options,guardOptions){
  const metric=selectField('metricKind',L('指标类型','Metric type'),choice('mean',L('用户均值','Per-user mean'),s.kind||'mean')+choice('ratio',L('比率 · 分子总和 / 分母总和','Ratio of sums'),s.kind));
  const ratio=s.kind==='ratio';
- const denominator=selectField('den',L('分母列（结果指标作为分子）','Denominator (outcome column = numerator)'),guardOptions.map(c=>choice(c.i,c.name,s.den>=0?s.den:data.head.indexOf('impressions'))).join(''));
+ const denominator=selectField('den',L('分母列（结果指标作为分子）','Denominator (outcome column = numerator)'),choice(-1,L('请选择','Choose a column'),s.den)+guardOptions.map(c=>choice(c.i,c.name,s.den)).join(''));
  return '<fieldset><legend>'+L('指标口径与诊断','Metric definition and diagnostics')+'</legend><div class="fields">'+metric+(ratio?denominator:'<input id="den" type="hidden" value="-1">')+
  optionalColumn('exposure',L('实际触达（0/1）','Actual exposure (0/1)'),s.exposure??data.head.indexOf('is_exposed'),options)+optionalColumn('day',L('入组日期 / 观察天','Cohort date / day'),s.day??(data.head.includes('exposure_day')?data.head.indexOf('exposure_day'):data.head.indexOf('date')),options)+'</div><label '+(ratio?'hidden':'')+'><span><input id="cap99" type="checkbox" '+(!ratio&&s.winsor?'checked':'')+'> '+L('对用户结果应用合并样本 P99 上尾缩尾','Cap per-user outcomes at the pooled 99th percentile')+'</span></label><p class="minor">'+L('每个用户一行；时间趋势比较独立入组队列，需使用相同、已成熟的指标窗口。','One row per user. Compare independent cohorts with the same completed outcome window.')+'</p></fieldset>';
 }
@@ -20,10 +20,19 @@ function guardRows(s,opts){
 }
 function wireExtras(options){
  function redraw(s){clear();setupForm(s)}
- el('metricKind').onchange=el('exposure').onchange=el('day').onchange=()=>redraw(readSetup());
+ el('exposure').onchange=el('day').onchange=()=>redraw(readSetup());
+ el('metricKind').onchange=()=>{
+  const s=readSetup();
+  if(s.kind==='ratio'){
+   const available=options.filter(o=>![s.guard,s.day,s.exposure,...s.more.map(g=>g.column),...s.secondary].includes(o.i));
+   s.den=(available.find(o=>o.name==='impressions')||available[0])?.i??-1;
+  }
+  redraw(s);
+ };
  el('den').onchange=()=>redraw(readSetup());
+ el('secondary').onchange=()=>redraw(readSetup());
  document.querySelectorAll('.guard-row select').forEach(x=>x.onchange=()=>redraw(readSetup()));
- const unused=()=>{const s=readSetup();return options.find(c=>![s.guard,s.den,s.day,s.exposure,...s.more.map(g=>g.column)].includes(c.i))};
+ const unused=()=>{const s=readSetup();return options.find(c=>![...(s.secondary||[]),s.guard,s.den,s.day,s.exposure,...s.more.map(g=>g.column)].includes(c.i))};
  el('addGuard').disabled=!unused();
  el('addGuard').onclick=()=>{const s=readSetup(),next=unused();if(next){s.more.push({column:next.i,direction:'down',tolerance:''});redraw(s)}};
  document.querySelectorAll('[data-remove]').forEach(btn=>btn.onclick=()=>{const s=readSetup();s.more.splice(+btn.dataset.remove,1);redraw(s)});
@@ -82,4 +91,47 @@ function downloadRule(v,index,format){
  if(format==='sql')saveBlob(prefix+'-where.sql',bundle.sql_where+'\n','text/plain');
  else if(format==='ids')saveBlob(prefix+'-holdout-ids.json',JSON.stringify(bundle.validation_user_ids,null,2),'application/json');
  else saveBlob(prefix+'.json',JSON.stringify(bundle,null,2),'application/json');
+}
+
+function testingForm(s,options){
+ const excluded=[s.den,s.guard,s.day,s.exposure,...(s.more||[]).map(g=>g.column)];
+ const checks=options.filter(o=>!excluded.includes(o.i)).map(o=>
+  '<label><input type="checkbox" value="'+o.i+'" '+(s.secondary?.includes(o.i)?'checked':'')+'>'+esc(o.name)+'</label>').join('');
+ return '<fieldset><legend>'+L('分次检验与多指标校正','Planned looks and multiple testing')+'</legend>'+
+  '<label>'+L('预设累计人数（留空仅检验一次）','Cumulative sample sizes (blank for one look)')+
+  '<input id="looks" placeholder="1000, 2000, 4000" value="'+esc(s.lookText||'')+'"></label>'+
+  '<p class="minor">'+L('实验前确定全部节点。每次导入当前累计样本，保留同一计划。当前人数须在列表中。','Prespecify all looks. Upload the complete cumulative sample at each look and reuse the same schedule.')+'</p>'+
+  '<p>'+L('次要指标（用户均值）','Secondary outcomes (user means)')+'</p><div id="secondary">'+
+  (checks||L('没有可用的空闲列','No unused columns'))+'</div><p class="minor">'+
+  L('次要指标参与多重校正，不单独决定是否上线。需限制恶化幅度时，请改用保护指标。','Secondary outcomes enter the correction. Use a guardrail to enforce a deterioration limit.')+'</p></fieldset>';
+}
+
+function testingView(r){
+ const t=r.testing;
+ const names={early:L('复核提前停止条件','Review early stop'),continue:L('继续采样至下一节点','Continue to the next look'),
+  blocked:L('暂停估计','Estimation paused'),benefit:L('达到改善标准，可考虑上线','Improvement supported · consider rollout'),
+  insufficient:L('证据不足','Insufficient evidence'),harm:L('指标恶化，不建议上线','Harm detected · do not ship'),
+  review:L('需核查数据','Review the data'),breach:L('保护指标超出容忍范围','Guardrail limit exceeded'),
+  missed:L('未达到最小改善','Below minimum improvement'),isolate:L('暂缓全量上线，复验受损人群','Hold rollout and replicate segment harm')};
+ const title=t.sizes.length===1?L('单次检验','Single look'):L('分次检验','Planned looks')+' · '+t.current+' / '+t.sizes.length;
+ let body='<p class="result-note">'+names[r.recommendation]+'</p>';
+ if(ctrActive)body+='<div class="look-switch">'+[1000,2000,4000].map(n=>'<button class="secondary" data-look="'+n+'" aria-pressed="'+(r.n===n)+'">'+fmt(n)+L(' 人',' units')+'</button>').join('')+
+  '<button class="secondary" id="subset">'+L('下载本次样例','Download this sample')+'</button></div><p class="minor">'+
+  L('切换节点会按样例行序重新运行预设方案。','Switching looks reruns the preset in file order.')+'</p>';
+ else body+='<p>'+L('计划累计人数 · ','Planned units · ')+t.sizes.map(n=>n.toLocaleString()).join(' → ')+'</p>';
+ if(!r.effects)return card(title,body);
+ const conf=fmt(100*(1-t.interval_alpha))+'%';
+ body+='<p>'+L('主指标区间','Primary interval')+' · '+(t.boundary_crossed?L('不含零，已越界','Excludes zero · crossed'):L('包含零或无法估计，未越界','Includes zero or unavailable · not crossed'))+'</p>';
+ if(r.ratio)body+=tbl([L('组别','Arm'),L('分子合计','Numerator'),L('分母合计','Denominator'),L('比率','Ratio')],
+  r.ratio.map((g,i)=>[i?L('实验组','Treatment'):L('对照组','Control'),fmt(g.numerator),fmt(g.denominator),fmt(g.value)]));
+ const role={primary:L('主指标','Primary'),secondary:L('次要','Secondary'),guard:L('保护','Guardrail')};
+ const metrics=tbl([L('指标','Metric'),L('角色','Role'),L('效应','Effect'),conf+L(' 校正区间',' interval'),'p',L('校正后 p','Adjusted p')],
+  r.metrics.map(m=>[m.metric,role[m.role],fmt(m.effect),m.ci.map(fmt).join(' … '),fmt(m.p_value),fmt(m.holm_looks_p)]));
+ const note=L('区间按指标数与查看次数作 Bonferroni 校正。p 值按节点内 Holm 校正后乘以节点数。主指标和次要指标使用 CUPED，保护指标使用原始均差。','Bonferroni intervals cover all metrics and looks. Adjusted p-values use Holm within each look multiplied by the number of looks. Guardrails use raw differences. Other outcomes use CUPED.');
+ const a=r.sensitivity,yes=v=>v==null?'—':v?L('是','Yes'):L('否','No');
+ const sensitivity=tbl([L('检查项','Check'),L('结果','Value'),L('方向改变','Sign changed')],[
+  [L('CUPED 减原始效应','CUPED minus raw'),fmt(a.adjustment_shift),yes(a.adjustment_sign_change)],
+  [L('逐个删除用户后的原始效应范围','Leave-one-out raw range'),a.raw_deletion_range?.map(fmt).join(' … ')||'—',yes(a.deletion_sign_change)]]);
+ return card(title,body)+card(L('多指标检验','Multiple testing'),metrics+'<p class="minor">'+note+'</p>')+
+  card(L('敏感性分析','Sensitivity analysis'),sensitivity+'<p class="minor">'+L('逐一移除一个随机化单元，检查单个用户是否影响结论。删除后分母为零的次数为 ','Remove each unit in turn to check influence. Undefined deletions due to zero denominators: ')+a.undefined_deletions+'</p>');
 }

@@ -72,6 +72,119 @@ function analyzeCSV(data,cols,p){
   return result;
 }
 
+// Student t two-sided tail via the regularized incomplete beta continued fraction.
+function logGamma(x){
+ const coeff=[676.5203681218851,-1259.1392167224028,771.3234287776531,-176.6150291621406,
+  12.507343278686905,-.13857109526572012,9.984369578019572e-6,1.5056327351493116e-7];
+ let sum=.9999999999998099;
+ coeff.forEach((v,i)=>sum+=v/(x+i));
+ return .5*Math.log(2*Math.PI)+(x-.5)*Math.log(x+6.5)-(x+6.5)+Math.log(sum);
+}
+function betaFraction(a,b,x){
+ const safe=v=>Math.abs(v)<1e-290?1e-290:v;
+ let c=1,d=1/safe(1-(a+b)*x/(a+1)),h=d;
+ for(let m=1;m<=500;m++){
+  const u=a+2*m;
+  for(const v of [m*(b-m)*x/((u-1)*u),-(a+m)*(a+b+m)*x/(u*(u+1))]){
+   d=1/safe(1+v*d);c=safe(1+v/c);h*=c*d;
+  }
+  if(Math.abs(c*d-1)<1e-13)return h;
+ }
+ throw Error(L('区间计算未收敛。','Interval calculation did not converge.'));
+}
+function studentP(t,df){
+ const a=df/2,b=.5,x=df/(df+t*t);
+ if(x===0||x===1)return x;
+ const scale=Math.exp(logGamma(a+b)-logGamma(a)-logGamma(b)+a*Math.log(x)+b*Math.log1p(-x));
+ return x<(a+1)/(a+b+2)?scale*betaFraction(a,b,x)/a:1-scale*betaFraction(b,a,1-x)/b;
+}
+function tCritical(alpha,df){
+ let lo=0,hi=2;
+ while(studentP(hi,df)>alpha)hi*=2;
+ for(let i=0;i<48;i++){
+  const m=(lo+hi)/2;
+  if(studentP(m,df)>alpha)lo=m;else hi=m;
+ }
+ return hi;
+}
+function welchDF(variances,sizes){
+ const parts=variances.map((v,i)=>v/sizes[i]),sum=parts[0]+parts[1];
+ return sum?1/parts.reduce((v,p,i)=>v+(p/sum)**2/(sizes[i]-1),0):null;
+}
+function testEstimate(est,df,alpha){
+ const se=Math.sqrt(est.variance);
+ const radius=se?tCritical(alpha,df)*se:0;
+ return {...est,ci:[est.effect-radius,est.effect+radius],p_value:se?studentP(est.effect/se,df):null};
+}
+function testPlan(n,p,s){
+ const sizes=s.looks??[n],family_size=1+(s.secondary||[]).length+s.guards.length;
+ if(!Array.isArray(sizes)||!sizes.includes(n)||sizes.some((v,i)=>!Number.isSafeInteger(v)||
+    Math.min(v*p,v-v*p)<5||(i>0&&v<=sizes[i-1])))
+  throw Error(L('节点须为递增的累计人数，包含当前行数，每组计划人数至少为 5。','Use increasing cumulative sizes including the current row count, with at least five expected units per arm.'));
+ return {sizes,current:sizes.indexOf(n)+1,family_size,alpha:.05,interval_alpha:.05/(family_size*sizes.length)};
+}
+function holmLooks(rows,looks){
+ let floor=0;
+ const sorted=rows.filter(r=>r.p_value!==null).sort((a,b)=>a.p_value-b.p_value);
+ rows.forEach(r=>r.holm_looks_p=null);
+ sorted.forEach((r,i)=>{
+  floor=Math.max(floor,(rows.length-i)*r.p_value);
+  r.holm_looks_p=Math.min(1,floor*looks);
+ });
+}
+function influence(data,c,s,r){
+ const totals=[{y:0,d:0},{y:0,d:0}];
+ const weight=row=>s.den<0?1:+row[s.den];
+ for(const row of data.rows){
+  const g=totals[+row[c.arm]];g.y+=+row[c.y];g.d+=weight(row);
+ }
+ if(s.den>=0)r.ratio=totals.map(g=>({numerator:g.y,denominator:g.d,value:g.y/g.d}));
+ const raw=r.effects.raw.effect,adj=r.effects.adjusted.effect;
+ let min=Infinity,max=-Infinity,missing=0;
+ for(const row of data.rows){
+  const a=+row[c.arm],g=totals[a],d=g.d-weight(row);
+  if(d<=0){missing++;continue}
+  const value=raw+(2*a-1)*((g.y-row[c.y])/d-g.y/g.d);
+  min=Math.min(min,value);max=Math.max(max,value);
+ }
+ const signChanged=v=>Math.sign(v)!==Math.sign(raw);
+ return {adjustment_shift:adj-raw,adjustment_sign_change:signChanged(adj),
+  raw_deletion_range:min===Infinity?null:[min,max],undefined_deletions:missing,
+  deletion_sign_change:min===Infinity?null:signChanged(min)||signChanged(max)};
+}
+function infer(r,data,primaryData,c,s){
+ if(!r.effects)return;
+ const t=r.testing,alpha=t.interval_alpha;
+ const estimate=(report,key)=>{
+  const df=key==='adjusted'&&report.effects.hc2?report.n-3:welchDF(report.arm_variances.raw,report.sizes);
+  return testEstimate(report.effects[key],df,alpha);
+ };
+ for(const key of ['raw','adjusted'])r.effects[key]=estimate(r,key);
+ r.metrics=[{metric:r.metric,role:'primary',...r.effects.adjusted}];
+ for(const [role,cols] of [['secondary',s.secondary||[]],['guard',s.guards.map(g=>g.column)]]){
+  for(const y of cols){
+   const report=analyzeCSV(data,{...c,y},r.planned);
+   r.metrics.push({metric:report.metric,role,...estimate(report,role==='guard'?'raw':'adjusted')});
+  }
+ }
+ holmLooks(r.metrics,t.sizes.length);
+ for(const m of r.metrics)m.excludes_zero=m.p_value!==null&&(m.ci[0]>0||m.ci[1]<0);
+ t.stage=t.current===t.sizes.length?'final':'interim';
+ t.boundary_crossed=r.metrics[0].excludes_zero;
+ r.sensitivity=influence(primaryData,c,s,r);
+}
+function nextDecision(r,s){
+ if(!r.effects)return 'blocked';
+ const b=r.business.status;
+ if(['review','breach'].includes(b))return b;
+ const est=r.metrics[0];
+ if(est.variance<=0)return 'insufficient';
+ if(est.excludes_zero&&(s.direction==='down'?est.effect>0:est.effect<0))return 'harm';
+ if(b==='isolate'||b==='missed')return b;
+ if(r.testing.stage==='interim')return est.excludes_zero&&['met','unset'].includes(b)?'early':'continue';
+ return est.excludes_zero&&['met','unset'].includes(b)?'benefit':'insufficient';
+}
+
 function decision(r,data,cols,s){
  const threshold=(v,title)=>{if(v===''||!Number.isFinite(+v)||+v<0)throw Error(title);return +v};
  const min=s.min===''?null:threshold(s.min,L('最小业务改善应为非负数。','Minimum improvement must be nonnegative.'));
@@ -165,7 +278,7 @@ function discoverUploaded(d,cols,s,r){
  for(let i=0;i<rows.length;i++){let node=partition;while(node.split)node=node.split.test(i)?node.left:node.right;leaves[node.index].count++}
  if(leaves.some(l=>l.count<Math.ceil(rows.length*.05)))return {...out,status:'no_split'};
  for(const i of hold){let node=partition;while(node.split)node=node.split.test(i)?node.left:node.right;leaves[node.index].groups[+rows[i][cols.arm]].push(i)}
- let low=0,high=8;for(let k=0;k<40;k++){const z=(low+high)/2;if(erfc(z/Math.sqrt(2))>.05/leaves.length)low=z;else high=z}
+ let low=0,high=8;for(let k=0;k<40;k++){const z=(low+high)/2;if(erfc(z/Math.sqrt(2))>.05/leaves.length/(s.looks?.length||1))low=z;else high=z}
  for(const leaf of leaves){
    const ns=leaf.groups.map(g=>g.length),v={rule:leaf.rule,conditions:leaf.conditions,share:leaf.count/rows.length,counts:ns,status:'small'};
    if(Math.min(...ns)>=20){
@@ -244,26 +357,26 @@ function trendReport(data,c,col,den,dir){
 function jointDecision(r,data,c,s){
  const guards=s.guards;
  const b=decision(r,data,c,{...s,guard:-1});
- b.guards=[];b.family_size=1+guards.length;
+ b.guards=[];b.family_size=r.testing.family_size;
  if(!r.effects){b.guards=guards.map(g=>({metric:data.head[g.column],direction:g.direction,tolerance:g.tolerance,status:'blocked'}));return b}
- const z=critical(b.family_size);
+
  function assess(est,dir,floor,isGuard){
-   const x=interval((dir==='down'?-1:1)*est.effect,est.variance,z);
+   const x={ci:dir==='down'?[-est.ci[1],-est.ci[0]]:est.ci};
    return {benefit_interval:x.ci,status:floor===null?'unset':est.variance<=0?'uncertain':x.ci[0]>=floor?(isGuard?'within':'met'):x.ci[1]<floor?(isGuard?'breach':'missed'):'uncertain'};
  }
  Object.assign(b.primary,assess(r.effects.adjusted,s.direction,b.primary.minimum,false));
  for(const g of guards){
    if(g.tolerance===''||!Number.isFinite(+g.tolerance)||+g.tolerance<0)throw Error(L('每个保护指标都需要非负容忍值。','Every guardrail needs a nonnegative tolerance.'));
-   const est=analyzeCSV(data,{...c,y:g.column},r.planned).effects.raw;
+   const est=r.metrics.find(m=>m.role==='guard'&&m.metric===data.head[g.column]);
    b.guards.push({metric:data.head[g.column],direction:g.direction,tolerance:+g.tolerance,effect:est.effect,...assess(est,g.direction,-g.tolerance,true)});
  }
  const bad=r.discovery.leaves.some(v=>v.status===(s.direction==='down'?'up':'down'));
  b.segment_warning=bad;
- b.status=b.guards.some(g=>g.status==='breach')?'breach':r.baseline?.flagged||r.strata?.reversal===null||r.strata?.reversal?'review':bad?'isolate':b.primary.status==='missed'?'missed':b.primary.status==='met'&&b.guards.every(g=>g.status==='within')?'met':b.primary.status==='unset'&&!guards.length?'unset':'uncertain';
+ b.status=b.guards.some(g=>g.status==='breach')?'breach':r.sensitivity.undefined_deletions||r.baseline?.flagged||r.strata?.reversal===null||r.strata?.reversal?'review':bad?'isolate':b.primary.status==='missed'?'missed':b.primary.status==='met'&&b.guards.every(g=>g.status==='within')?'met':b.primary.status==='unset'&&b.guards.every(g=>g.status==='within')?'unset':'uncertain';
  return b;
 }
 function review(data,c,p,s){
- const deny=[c.arm,c.unit,c.y,s.den,s.exposure,s.day,...s.guards.map(g=>g.column)].filter(j=>j>=0);
+ const deny=[c.arm,c.unit,c.y,s.den,s.exposure,s.day,...(s.secondary||[]),...s.guards.map(g=>g.column)].filter(j=>j>=0);
  if(new Set(deny).size!==deny.length||deny.includes(c.base)||deny.includes(c.seg)||s.features.some(j=>deny.includes(j)))throw Error(L('列角色冲突：结果、触达、时间和保护指标不能兼作实验前特征。','Conflicting roles: outcomes, exposure, time and guardrails cannot be baseline features.'));
  let d=data,r=analyzeCSV(data,c,p);
  if(s.winsor){
@@ -284,15 +397,18 @@ function review(data,c,p,s){
      const ls=r.strata.levels,ok=ls.every(l=>l.effect!==null);r.strata.standardized=ok?ls.reduce((n,l)=>n+l.effect*(l.n[0]+l.n[1])/r.n,0):null;r.strata.reversal=ok?ls.length>1&&ls.every(l=>l.effect*crude<0):null}
  }
  r.metric_type=s.den>=0?'ratio':'mean';
+ r.testing=testPlan(r.n,p,s);
+ infer(r,data,d,c,s);
  r.discovery=discoverUploaded(data,c,s,r);
  r.business=jointDecision(r,data,c,s);
+ r.recommendation=nextDecision(r,s);
  if(r.effects&&s.exposure>=0)r.exposure=exposureReport(d,c,s.exposure,r.effects.raw,s.den);
  if(r.effects&&s.day>=0)r.trend=trendReport(d,c,s.day,s.den,s.direction);
  return r;
 }
 
 function exportConfig(head,c,p,s,planning){
- return {version:1,columns:Object.fromEntries(Object.entries(c).map(([k,i])=>[k,head[i]??null])),allocation:p,
+ return {version:1,looks:s.looks??null,secondary:(s.secondary||[]).map(i=>head[i]),columns:Object.fromEntries(Object.entries(c).map(([k,i])=>[k,head[i]??null])),allocation:p,
  metric:{type:s.den<0?'mean':'ratio',denominator:head[s.den]??null,p99:s.winsor},exposure:head[s.exposure]??null,day:head[s.day]??null,
  primary:{direction:s.direction,minimum:s.min===''?null:+s.min},guardrails:s.guards.map(g=>({column:head[g.column],direction:g.direction,tolerance:+g.tolerance})),
  segments:{learner:s.model,features:s.features.map(i=>head[i])},planning:planning?{mde:planning.mde,daily_users:planning.daily_users}:null};
@@ -301,7 +417,7 @@ function fromConfig(d,k){
  function col(name,optional=false){if(name===null&&optional)return -1;const j=d.head.indexOf(name);if(j<0)throw Error('Unknown column: '+name);return j}
  if(k.version!==1||!['mean','ratio'].includes(k.metric.type)||!['off','t','x'].includes(k.segments.learner))throw Error('Unsupported configuration');
  const c=Object.fromEntries(['unit','arm','y','base','seg'].map(key=>[key,col(k.columns[key],key==='seg')]));
- const s={direction:k.primary.direction,min:k.primary.minimum??'',den:k.metric.type==='ratio'?col(k.metric.denominator):-1,winsor:k.metric.p99,
+ const s={looks:k.looks??null,secondary:(k.secondary||[]).map(name=>col(name)),direction:k.primary.direction,min:k.primary.minimum??'',den:k.metric.type==='ratio'?col(k.metric.denominator):-1,winsor:k.metric.p99,
  exposure:col(k.exposure,true),day:col(k.day,true),model:k.segments.learner,features:k.segments.features.map(f=>col(f)),
  guards:k.guardrails.map(g=>({...g,column:col(g.column)}))};
  if(![s.direction,...s.guards.map(g=>g.direction)].every(v=>['up','down'].includes(v)))throw Error('Invalid metric direction');
@@ -328,11 +444,11 @@ function calculatePlan(r,daily,diff){
  if(!(diff>0&&Number.isFinite(diff))||(daily!==null&&!(Number.isSafeInteger(daily)&&daily>0)))return null;
  const results={};
  for(const [key,[v0,v1]] of Object.entries(r.arm_variances)){
-   const total=Math.ceil((v0/(1-r.planned)+v1/r.planned)*((1.95996398454+.84162123357)/diff)**2);
+   const total=Math.ceil((v0/(1-r.planned)+v1/r.planned)*((critical(r.testing.family_size*r.testing.sizes.length)+.84162123357)/diff)**2);
    if(!Number.isSafeInteger(total)||total<1)return null;
    results[key]={total,days:daily?Math.ceil(total/daily):null};
  }
- return {mde:diff,daily_users:daily,power:.8,alpha:.05,results};
+ return {mde:diff,daily_users:daily,power:.8,alpha:r.testing.interval_alpha,results};
 }
 
 const fs=require('node:fs');

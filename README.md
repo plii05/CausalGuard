@@ -44,6 +44,10 @@ The seeded retention example returns **Hold rollout**. [View the decision brief]
 
 ## Browser workspace
 
+[Run the click-through example](https://causalguard-experiment-lab.bushyolive1024.chatgpt.site/import.html?demo=ctr) and switch between 1,000, 2,000 and 4,000 units. Each switch restores the example defaults. Download the current sample and YAML together for replay.
+
+For your own CSV, select a numerator and denominator or a user mean. Enter the full cumulative schedule and choose secondary outcomes. The browser shows corrected intervals, Holm-adjusted p-values, arm totals and single-unit sensitivity. Optional guardrails join the correction family using raw differences. Secondary outcomes use CUPED. Browser segment discovery uses a separate tree implementation and normal-approximation leaf intervals. Segment rules can differ from Python.
+
 The workspace supports ratio-of-sums metrics, P99 capping, uptake/Wald estimates, cohort trends, and holdout-validated T/X-learner segments. Export segment rules as ANSI SQL. Download `experiment.yaml` and replay with:
 
 ```bash
@@ -77,7 +81,7 @@ causalguard audit web/example.csv --unit user_id --treatment treatment \
 
 ## Limitations
 
-Use independent randomization units, two arms and a common planned treatment probability. Python supports a fixed horizon or a finite set of planned looks. The browser workflow remains fixed-horizon. Continuous peeking, adaptive allocation, cluster randomization and observational confounding are outside scope. Inference uses approximate per-look tests. An early crossing calls for review of the prespecified stopping policy.
+Use independent randomization units, two arms and a common planned treatment probability. Python supports a fixed horizon or a finite set of planned looks. The browser CSV workspace and Node replay support the same planned schedule. The original three illustrated scenarios use one look. Continuous peeking, adaptive allocation, cluster randomization and observational confounding are outside scope. Inference uses approximate per-look tests. An early crossing calls for review of the prespecified stopping policy.
 
 Always verify that baseline features were measured before assignment and that all randomized units are included. An SRM flag suppresses effect estimates by design.
 
