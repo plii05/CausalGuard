@@ -12,7 +12,8 @@ from .stats import cuped, health, linearize, reversal
 
 def diagnose(data, *, unit, treatment, outcome, baseline, features=(), strata=None,
              expected_treatment=.5, seed=42, learner="t", mde=None, power=.8, daily_users=None,
-             direction="up", denominator=None, secondary=(), looks=None):
+             direction="up", denominator=None, secondary=(), looks=None,
+             segment_features=None, segment_p99=False):
     """Audit one row per randomized unit. Treatment is numeric 0/1.
     
     All features, baseline and strata must be measured before assignment.
@@ -31,10 +32,19 @@ def diagnose(data, *, unit, treatment, outcome, baseline, features=(), strata=No
     if any(min(k*expected_treatment, k-k*expected_treatment) < 5 for k in testing["sizes"]):
         raise ValueError("Every planned look needs expected counts >= 5 per arm")
     validate_plan(mde, power, daily_users)
+    if not isinstance(seed, int) or not 0 <= seed <= 4294967295:
+        raise ValueError("seed must be an unsigned 32-bit integer")
     if learner not in ("t", "x"):
         raise ValueError("learner must be t or x")
     features = list(features)
     covars = list(dict.fromkeys([baseline, *features, *([strata] if strata else [])]))
+    if segment_features is None:
+        segment_features = covars
+    if isinstance(segment_features, str) or not set(segment_features).issubset(covars):
+        raise ValueError("segment_features must select pre-assignment covariates")
+    segment_features = list(dict.fromkeys(segment_features))
+    if segment_p99 and denominator is not None:
+        raise ValueError("Segment P99 capping requires a mean outcome")
     cols = [unit, treatment, outcome, *covars, *secondary]
     if denominator is not None:
         cols.append(denominator)
@@ -64,7 +74,8 @@ def diagnose(data, *, unit, treatment, outcome, baseline, features=(), strata=No
     audit = health(arm, expected_treatment, design)
     estimable = min(np.bincount(arm, minlength=2)) >= 2
     report = dict(health=audit, status="analyzed", simpson=None, testing=testing)
-    report["metadata"] = dict(version="0.5.0", denominator=denominator, secondary=secondary,
+    report["metadata"] = dict(version="0.6.0", segment_features=segment_features, segment_p99=segment_p99,
+                               denominator=denominator, secondary=secondary,
                               direction=direction, seed=seed, unit=unit, outcome=outcome,
                               treatment=treatment, baseline=baseline, features=features,
                               strata=strata, learner=learner, expected_treatment=expected_treatment,
@@ -88,7 +99,8 @@ def diagnose(data, *, unit, treatment, outcome, baseline, features=(), strata=No
         report["cuped"] = estimates
         report["metrics"] = family(name, estimates["adjusted"], extra, arm, x, testing)
         report["sensitivity"] = sensitivity(y, arm, d, estimates)
-        report["cate"] = discover(design, arm, y, seed, learner, expected_treatment,
+        report["cate"] = discover(frame[segment_features], arm, y, seed, learner, expected_treatment,
+                                  strata=strata, winsor=segment_p99,
                                   denominator=d, alpha=.05/len(testing["sizes"]))
         if len(testing["sizes"]) > 1:
             crossed = report["metrics"][0]["excludes_zero"]

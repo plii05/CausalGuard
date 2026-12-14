@@ -161,6 +161,8 @@ def render_html(report):
                            for s in c["segments"]])]
         else:
             blocks.append("<p>发现集分母为零。</p>" if c["status"] == "zero discovery denominator"
+                          else "<p>未启用人群发现。</p>" if c["status"] == "off"
+                          else "<p>未发现可验证的分组规则。</p>" if c["status"] == "no_split"
                           else "<p>发现集样本不足。</p>")
         blocks.append("</section>")
     s = report["simpson"]

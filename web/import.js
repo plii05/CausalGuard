@@ -37,7 +37,7 @@ async function runCTR(n){
  if(ticket!==expected||el('config').hidden)return;
  ctrActive=true;
  el('y').value=data.head.indexOf('clicks');el('prob').value=50;
- setupForm({...readSetup(),kind:'ratio',den:data.head.indexOf('impressions'),guard:-1,
+ setupForm({...readSetup(),seed:42,kind:'ratio',den:data.head.indexOf('impressions'),guard:-1,
   lookText:'1000, 2000, 4000',secondary:['retained','refund'].map(k=>data.head.indexOf(k)),min:'0',day:-1,exposure:-1});
  el('run').onclick();
 }

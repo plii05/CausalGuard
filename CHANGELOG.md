@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0 — 2026-12-14
+
+- Align T/X learners, bootstrap sampling, tree rules and Welch holdout intervals across Python, web and offline replay. Historical segment results may change.
+- Persist the seed and model in YAML and add direct cross-runtime regression tests.
+
 ## Web update — 2026-12-14
 
 - Add three-look click-through replay, secondary outcomes, corrected intervals, Holm p-values and influence diagnostics in the browser, offline workspace and Node runner.

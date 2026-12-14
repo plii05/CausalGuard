@@ -63,7 +63,12 @@
     "interval_alpha": 0.05
   },
   "metadata": {
-    "version": "0.5.0",
+    "version": "0.6.0",
+    "segment_features": [
+      "prior_active",
+      "tier"
+    ],
+    "segment_p99": false,
     "denominator": null,
     "secondary": [],
     "direction": "up",
@@ -140,65 +145,142 @@
     "deletion_sign_change": false
   },
   "cate": {
-    "status": "estimated",
+    "model": "bagged-cart-v1",
+    "seed": 42,
     "learner": "t",
-    "discovery_n": 12000,
-    "validation_n": 12000,
+    "features": [
+      "prior_active",
+      "tier"
+    ],
     "segments": [
       {
         "rule": [
-          "tier=premium <= 0.5",
-          "prior_active <= 0.5"
+          "tier=premium",
+          "prior_active<=0"
         ],
+        "conditions": [
+          {
+            "column": "tier",
+            "op": "=",
+            "value": "premium"
+          },
+          {
+            "column": "prior_active",
+            "op": "<=",
+            "value": 0
+          }
+        ],
+        "share": 0.10095833333333333,
         "n": [
-          2406,
-          2358
-        ],
-        "direction": "uncertain",
-        "effect": 0.023270915163321554,
-        "ci": [
-          -0.006289112701713364,
-          0.052830943028356475
-        ],
-        "variance": 0.00015235644788797576,
-        "p_value": 0.05944884031074895
-      },
-      {
-        "rule": [
-          "tier=premium <= 0.5",
-          "prior_active > 0.5"
-        ],
-        "n": [
-          2408,
-          2457
-        ],
-        "direction": "positive",
-        "effect": 0.029117093070581523,
-        "ci": [
-          0.0016244399061227412,
-          0.05660974623504031
-        ],
-        "variance": 0.0001317923066656563,
-        "p_value": 0.011233825940153166
-      },
-      {
-        "rule": [
-          "tier=premium > 0.5"
-        ],
-        "n": [
-          1171,
-          1200
+          628,
+          565
         ],
         "direction": "negative",
-        "effect": -0.18659052092228867,
+        "effect": -0.15089059241305453,
         "ci": [
-          -0.23433611964909562,
-          -0.13884492219548172
+          -0.2022344719701641,
+          -0.09954671285594496
         ],
-        "variance": 0.00039719505193569146,
-        "p_value": 1.76155884323724e-20
+        "variance": 0.00042116376844302086,
+        "p_value": 3.8133449792076256e-13
+      },
+      {
+        "rule": [
+          "tier=premium",
+          "prior_active>0"
+        ],
+        "conditions": [
+          {
+            "column": "tier",
+            "op": "=",
+            "value": "premium"
+          },
+          {
+            "column": "prior_active",
+            "op": ">",
+            "value": 0
+          }
+        ],
+        "share": 0.09720833333333333,
+        "n": [
+          576,
+          586
+        ],
+        "direction": "negative",
+        "effect": -0.17703593098217674,
+        "ci": [
+          -0.24393446259271906,
+          -0.11013739937163443
+        ],
+        "variance": 0.0007151014105084295,
+        "p_value": 5.5130946298779134e-11
+      },
+      {
+        "rule": [
+          "tier<>premium",
+          "prior_active<=0"
+        ],
+        "conditions": [
+          {
+            "column": "tier",
+            "op": "<>",
+            "value": "premium"
+          },
+          {
+            "column": "prior_active",
+            "op": "<=",
+            "value": 0
+          }
+        ],
+        "share": 0.401,
+        "n": [
+          2390,
+          2423
+        ],
+        "direction": "uncertain",
+        "effect": 0.021295568790720726,
+        "ci": [
+          -0.009236338752955268,
+          0.051827476334396716
+        ],
+        "variance": 0.00014931332029634667,
+        "p_value": 0.08143778540672345
+      },
+      {
+        "rule": [
+          "tier<>premium",
+          "prior_active>0"
+        ],
+        "conditions": [
+          {
+            "column": "tier",
+            "op": "<>",
+            "value": "premium"
+          },
+          {
+            "column": "prior_active",
+            "op": ">",
+            "value": 0
+          }
+        ],
+        "share": 0.4008333333333333,
+        "n": [
+          2391,
+          2441
+        ],
+        "direction": "positive",
+        "effect": 0.04222135068503341,
+        "ci": [
+          0.013478585904253985,
+          0.07096411546581283
+        ],
+        "variance": 0.00013232621607538083,
+        "p_value": 0.0002448457371442693
       }
-    ]
+    ],
+    "discovery_n": 12000,
+    "validation_n": 12000,
+    "status": "estimated"
   },
   "planning": {
     "mde": 0.02,

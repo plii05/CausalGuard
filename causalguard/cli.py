@@ -18,6 +18,8 @@ def main():
         audit.add_argument("--"+key, required=True)
     audit.add_argument("--features", nargs="*", default=[])
     audit.add_argument("--strata")
+    audit.add_argument("--segment-features", nargs="*", help="Subset of declared pre-assignment columns used by discovery")
+    audit.add_argument("--segment-p99", action="store_true", help="Cap segment outcomes using the discovery sample only")
     audit.add_argument("--denominator", help="Use sum(outcome) / sum(denominator) per arm")
     audit.add_argument("--secondary", nargs="+", default=[], help="Additional mean metrics")
     audit.add_argument("--looks", type=int, nargs="+",
@@ -50,7 +52,10 @@ def main():
             source = args.pop("csv")
             if any(path and path.resolve() == source.resolve() for path in paths):
                 raise ValueError("Output would overwrite input CSV")
-            frame = pd.read_csv(source, dtype={args["unit"]: str})
+            types = {args["unit"]: str}
+            if args["strata"]:
+                types[args["strata"]] = str
+            frame = pd.read_csv(source, dtype=types)
         result = diagnose(frame, **args)
         report = json.dumps(result, indent=2, allow_nan=False)
         if html:

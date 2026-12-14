@@ -46,13 +46,29 @@ The seeded retention example returns **Hold rollout**. [View the decision brief]
 
 [Run the click-through example](https://causalguard-experiment-lab.bushyolive1024.chatgpt.site/import.html?demo=ctr) and switch between 1,000, 2,000 and 4,000 units. Each switch restores the example defaults. Download the current sample and YAML together for replay.
 
-For your own CSV, select a numerator and denominator or a user mean. Enter the full cumulative schedule and choose secondary outcomes. The browser shows corrected intervals, Holm-adjusted p-values, arm totals and single-unit sensitivity. Optional guardrails join the correction family using raw differences. Secondary outcomes use CUPED. Browser segment discovery uses a separate tree implementation and normal-approximation leaf intervals. Segment rules can differ from Python.
+For your own CSV, select a numerator and denominator or a user mean. Enter the full cumulative schedule and choose secondary outcomes. The browser shows corrected intervals, Holm-adjusted p-values, arm totals and single-unit sensitivity. Optional guardrails join the correction family using raw differences. Secondary outcomes use CUPED. Python, the browser, offline HTML and Node replay use the same deterministic segment algorithm. See [segment reproducibility](#segment-reproducibility).
 
 The workspace supports ratio-of-sums metrics, P99 capping, uptake/Wald estimates, cohort trends, and holdout-validated T/X-learner segments. Export segment rules as ANSI SQL. Download `experiment.yaml` and replay with:
 
 ```bash
 node web/exp-review.cjs run web/example.csv --config experiment.yaml
 ```
+
+## Segment reproducibility
+
+Use the same rows **in the same order**, feature values, planned allocation, learner, look schedule and seed (default 42). In the web workspace choose **Automatic segment discovery**. The exported YAML includes the seed and model identifier. To reproduce the retention sample with the X-learner:
+
+```bash
+causalguard audit web/example.csv --unit user_id --treatment treatment \
+  --outcome retained --baseline prior_active --strata tier --learner x --seed 42 \
+  --segment-features prior_active tier --output audit.json
+```
+
+- `bagged-cart-v1` splits each arm with the same seeded shuffle. Half goes to discovery, rounded down. All remaining units go to validation. Training uses quantile cuts and frequent categories learned only from discovery data.
+- Each T/X regression averages 60 depth-3 bootstrap trees with up to 2,000 draws per tree. A depth-2 tree extracts rules. A usable partition needs at least 80 observations per arm and 5% population coverage per leaf. Effect estimates require 20 holdout units per arm per leaf. Welch t intervals account for leaves and planned looks.
+- Use matching categorical labels and up to eight selected features. Declare extra covariates with `--features`. The optional `--segment-features` selects a subset of baseline, strata and extra covariates. For capped web outcomes, `--segment-p99` reproduces discovery-only capping for segments. It leaves Python's overall metric unchanged.
+- Compare Python `cate.segments` and web `discovery.leaves` by structured `conditions`, holdout counts, effects and intervals. The two JSON schemas retain their original field names. Earlier releases used different models. Rebuild historical results before comparing versions.
+- With Python and Node installed, run `python -m unittest discover -s tests -p test_segment_parity.py` to compare both engines directly. Regenerate the illustrated scenarios with `python scripts/build-cases.py` after installing the package.
 
 ## Planned looks and multiple metrics in Python
 

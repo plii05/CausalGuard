@@ -8,7 +8,14 @@ const metric=(label,val,unit,note)=>'<div class="metric"><span>'+label+'</span><
 const block=(title,subtitle,body)=>'<section class="card"><div class="cardhead"><div><h3>'+title+'</h3><p class="sub">'+subtitle+'</p></div></div>'+body+'</section>';
 const table=(heads,rows)=>'<div class="scroll"><table><thead><tr>'+heads.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 const translated=x=>({"高基线":L("高基线","High baseline"),"低基线":L("低基线","Low baseline"),premium:L("高价值用户","Premium users"),standard:L("普通用户","Standard users"),prior_active:L("实验前活跃","Prior activity"),'tier=premium':L("高价值用户","Premium users"),'tier=standard':L("普通用户","Standard users")}[x]||x);
-const rule=s=>s.rule.map(x=>{let [f,op]=x.split(' ');if(f==='tier=premium'||f==='tier=standard')return (f==='tier=premium')===(op==='>')?L("高价值用户","Premium users"):L("普通用户","Standard users");if(f==='prior_active')return op==='>'?L("基线活跃","Active at baseline"):L("基线不活跃","Inactive at baseline");return (isEnglish()?x.replace("高基线","High baseline").replace("低基线","Low baseline"):x).replace("<=","≤")}).join(' · ');
+const rule=s=>s.conditions.map(({column,op,value})=>{
+ if(column==='prior_active')return op==='>'?L("基线活跃","Active at baseline"):L("基线不活跃","Inactive at baseline");
+ if(column==='tier'){
+  const other={premium:'standard',standard:'premium','高基线':'低基线','低基线':'高基线'};
+  return translated(op==='='?value:other[value]);
+ }
+ return column+' '+op+' '+value;
+}).join(' · ');
 function forest(r){
  const items=[[L("原始均差","Raw difference"),r.cuped.raw],[L("CUPED 均差","CUPED difference"),r.cuped.adjusted]];
  const limit=Math.max(1,Math.ceil(Math.max(...items.flatMap(([,v])=>v.ci.map(t=>Math.abs(t)*100)))));
