@@ -24,6 +24,50 @@ function erfc(x){
   const t=1/(1+0.5*x);
   return Math.min(1,t*Math.exp(-x*x-1.26551223+t*(1.00002368+t*(.37409196+t*(.09678418+t*(-.18628806+t*(.27886807+t*(-1.13520398+t*(1.48851587+t*(-.82215223+t*.17087277))))))))));
 }
+// Match Python health(): sample variances for numeric covariates, one indicator
+// per level for strata and other categorical features, even without a sign reversal.
+function covariateBalance(data,c,features,sizes){
+ const rows=[],names=new Set();
+ function append(feature,means,variances){
+  if(names.has(feature))throw Error(L('实验前特征名称重复：','Ambiguous covariate: ')+feature);
+  names.add(feature);
+  if(Math.min(...sizes)<2){
+   rows.push({feature,means,smd:null,flagged:null});return;
+  }
+  const diff=means[1]-means[0],scale=Math.sqrt((variances[0]+variances[1])/2);
+  const smd=scale?diff/scale:diff===0?0:null;
+  rows.push({feature,means,smd,flagged:smd===null||Math.abs(smd)>=.1});
+ }
+ for(const j of new Set([c.base,...features,c.seg])){
+  if(!(j>=0))continue;
+  const name=data.head[j];
+  if(data.rows.some(row=>row[j]===''))throw Error(L('实验前特征含空值：','Missing covariate: ')+name);
+  if(j!==c.seg && data.rows.every(row=>Number.isFinite(Number(row[j])))){
+   const stats=[{n:0,mean:0,m2:0},{n:0,mean:0,m2:0}];
+   for(const row of data.rows){
+    const g=stats[+row[c.arm]],value=+row[j],delta=value-g.mean;
+    g.n++;g.mean+=delta/g.n;g.m2+=delta*(value-g.mean);
+   }
+   append(name,stats.map(g=>g.n?g.mean:null),stats.map(g=>g.n>1?g.m2/(g.n-1):null));
+  }else{
+   // No dense one-hot matrix: one pair of counts per category.
+   const levels=new Map();
+   for(const row of data.rows){
+    const key=row[j];
+    if(!levels.has(key))levels.set(key,[0,0]);
+    levels.get(key)[+row[c.arm]]++;
+   }
+   for(const k of [...levels.keys()].sort()){
+    const counts=levels.get(k),p=counts.map((n,a)=>sizes[a]?n/sizes[a]:null);
+    append(name+'='+k,p,p.map((v,a)=>sizes[a]>1?v*(1-v)*sizes[a]/(sizes[a]-1):null));
+   }
+  }
+ }
+ return rows;
+}
+function imbalanceFlagged(report){
+ return report.balance?.some(x=>x.flagged)??report.baseline?.flagged??false;
+}
 function analyzeCSV(data,cols,p){
   const keys=Object.values(cols).filter(i=>i>=0);
   if(new Set(keys).size!==keys.length)throw Error('各字段角色需使用不同列。');

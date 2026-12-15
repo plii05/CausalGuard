@@ -87,6 +87,24 @@ def upload(page, url):
     assert download(page, '#export')['n'] == 1000
 
 
+def check_imbalance(page, url):
+    rows = ['user_id,treatment,prior_active,tier,retained']
+    for arm in (0, 1):
+        for i in range(500):
+            tier = 'VIP' if i < (400 if arm else 100) else 'basic'
+            rows.append(f'{arm*500+i},{arm},{i%5},{tier},{int(i%10 < 3+2*arm)}')
+    for path in ('import.html', 'offline.html'):
+        page.goto(url + path)
+        page.locator('#file').set_input_files(dict(
+            name='imbalance.csv', mimeType='text/csv', buffer='\n'.join(rows).encode()))
+        page.locator('#run').click()
+        expect(page.locator('#result')).to_contain_text('tier=VIP')
+        report = download(page, '#export')
+        assert report['recommendation'] == report['business']['status'] == 'review'
+        assert sum(row['flagged'] for row in report['balance']) == 2
+        assert not report['baseline']['flagged'] and not report['strata']['reversal']
+
+
 def reliability(page, url):
     page.goto(url + 'reliability.html')
     page.locator('[data-n="24000"]').click()
@@ -119,6 +137,7 @@ def run(screenshots):
             page.on('pageerror', lambda err: errors.append(str(err)))
             examples(page, url, screenshots)
             upload(page, url)
+            check_imbalance(page, url)
             reliability(page, url)
             assert not errors, errors
         finally:

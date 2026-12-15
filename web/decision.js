@@ -37,7 +37,7 @@ function decision(r,data,cols,s){
    Object.assign(result.guardrail,{effect:g.effect,interval:g.ci,benefit_interval:guardCI,status:guardCI[1]<-tol?'breach':guardCI[0]>=-tol?'within':'uncertain'});
  }
  const primary=result.primary.status,guard=result.guardrail?.status;
- result.status=guard==='breach'?'breach':(r.baseline?.flagged||r.strata?.reversal===null||r.strata?.reversal)?'review':primary==='missed'?'missed':primary==='met'&&guard!=='uncertain'?'met':primary==='unset'&&!guard?'unset':'uncertain';
+ result.status=guard==='breach'?'breach':(imbalanceFlagged(r)||r.strata?.reversal===null||r.strata?.reversal)?'review':primary==='missed'?'missed':primary==='met'&&guard!=='uncertain'?'met':primary==='unset'&&!guard?'unset':'uncertain';
  return result;
 }
 function decisionView(b){

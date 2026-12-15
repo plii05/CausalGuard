@@ -5,6 +5,7 @@ from pandas.api.types import is_numeric_dtype
 
 from .inference import family, schedule, sensitivity
 from .report import recommend
+from ._version import __version__
 from .planning import plan, validate_plan
 from .segments import discover
 from .stats import cuped, health, linearize, reversal
@@ -74,7 +75,7 @@ def diagnose(data, *, unit, treatment, outcome, baseline, features=(), strata=No
     audit = health(arm, expected_treatment, design)
     estimable = min(np.bincount(arm, minlength=2)) >= 2
     report = dict(health=audit, status="analyzed", simpson=None, testing=testing)
-    report["metadata"] = dict(version="0.6.0", segment_features=segment_features, segment_p99=segment_p99,
+    report["metadata"] = dict(version=__version__, segment_features=segment_features, segment_p99=segment_p99,
                                denominator=denominator, secondary=secondary,
                               direction=direction, seed=seed, unit=unit, outcome=outcome,
                               treatment=treatment, baseline=baseline, features=features,

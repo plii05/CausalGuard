@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "causalguard"
-version = "0.7.0"
+dynamic = ["version"]
 description = "Audit randomized A/B experiments, measure CUPED precision gains and discover heterogeneous effects."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -13,6 +13,9 @@ dependencies = ["numpy>=1.24", "pandas>=2", "scipy>=1.10"]
 
 [project.scripts]
 causalguard = "causalguard.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "causalguard._version.__version__"}
 
 [tool.setuptools]
 packages = ["causalguard"]

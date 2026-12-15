@@ -63,7 +63,7 @@
     "interval_alpha": 0.05
   },
   "metadata": {
-    "version": "0.6.0",
+    "version": "0.7.0",
     "segment_features": [
       "prior_active",
       "tier"

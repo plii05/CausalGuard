@@ -102,6 +102,8 @@ The seeded retention example returns **Hold rollout**. [View the decision brief]
 
 [Run the click-through example](https://plii05.github.io/CausalGuard/import.html?demo=ctr) and switch between 1,000, 2,000 and 4,000 units. Each switch restores the example defaults. Download the current sample and YAML together for replay.
 
+To reproduce the balance check, declare the same baseline, strata and pre-experiment features in both runtimes. The browser checks the selected features. Python checks all declared covariates, even if discovery uses a subset. Each categorical level is checked separately. Absolute standardized differences of at least 0.1 or unequal constant groups require review, even without a reversal of effects.
+
 For your own CSV, select a numerator and denominator or a user mean. Enter the full cumulative schedule and choose secondary outcomes. The browser shows corrected intervals, Holm-adjusted p-values, arm totals and single-unit sensitivity. Optional guardrails join the correction family using raw differences. Secondary outcomes use CUPED. Python, the browser, offline HTML and Node replay use the same deterministic segment algorithm. See [segment reproducibility](#segment-reproducibility).
 
 The workspace supports ratio-of-sums metrics, P99 capping, uptake/Wald estimates, cohort trends, and holdout-validated T/X-learner segments. Export segment rules as ANSI SQL. Download `experiment.yaml` and replay with:

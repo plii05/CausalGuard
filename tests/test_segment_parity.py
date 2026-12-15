@@ -27,9 +27,9 @@ const result=vm.runInNewContext(code+`
           guards:[],min:'',direction:'up'};
  const k=exportConfig(d.head,c,options.expected_treatment,s,null);
  const cfg=fromConfig(d,parseConfig(yamlText(k)));
- review(d,cfg.c,cfg.p,cfg.s).discovery
+ review(d,cfg.c,cfg.p,cfg.s)
 `,{csv,options,L:(zh,en)=>en});
-console.log(JSON.stringify(result));
+console.log(JSON.stringify(options.full_report ? result : result.discovery));
 """
 
 
@@ -111,3 +111,50 @@ class SegmentParity(unittest.TestCase):
             self.assertEqual(a["conditions"], b["conditions"])
             self.assertEqual(a["n"], b["n"])
             self.assertAlmostEqual(b["effect"]-a["effect"], 10)
+
+
+class DecisionParity(unittest.TestCase):
+    def setUp(self):
+        self.frame = pd.DataFrame([
+            (a*500+i, a, i % 5, "VIP" if i < (400 if a else 100) else "basic", int(i % 10 < 3+2*a))
+            for a in (0, 1) for i in range(500)
+        ], columns=["user_id", "treatment", "prior_active", "tier", "retained"])
+
+    def check_balance(self, frame, learner="t", features=None, expected="review"):
+        options = dict(outcome="retained", learner=learner, features=features or [],
+                       seed=42, expected_treatment=.5)
+        py = diagnose(frame, unit="user_id", treatment="treatment", baseline="prior_active",
+                      strata="tier", **options)
+        self.assertEqual(py["recommendation"]["label"], "Investigate" if expected == "review" else "Ship")
+        js = json.loads(subprocess.check_output(
+            ["node", "-e", RUN], cwd=ROOT, text=True,
+            input=json.dumps(dict(csv=frame.to_csv(index=False), options=dict(options, full_report=True)))))
+        self.assertAlmostEqual(js["effects"]["adjusted"]["effect"], py["cuped"]["adjusted"]["effect"])
+        self.assertEqual(js["recommendation"], expected)
+        check = {r["feature"]: r for r in js["balance"]}
+        for a in py["health"]["balance"]:
+            b = check[a["feature"]]
+            self.assertEqual(a["flagged"], b["flagged"])
+            if a["smd"] is None:
+                self.assertIsNone(b["smd"])
+            else:
+                self.assertAlmostEqual(a["smd"], b["smd"])
+
+    @unittest.skipUnless(shutil.which("node"), "Node required for decision comparison")
+    def test_strata_imbalance_without_effect_reversal(self):
+        for learner in ("t", "x"):
+            self.check_balance(self.frame, learner)
+
+    @unittest.skipUnless(shutil.which("node"), "Node required for decision comparison")
+    def test_balanced_and_additional_covariates(self):
+        f = self.frame.assign(tier=self.frame.user_id % 2, flat=3)
+        self.check_balance(f, features=["flat"], expected="benefit")
+        self.check_balance(f.assign(region=self.frame.tier), features=["region"])
+        self.check_balance(f.assign(score=self.frame.treatment), features=["score"])
+
+    def test_export_version_matches_package(self):
+        import causalguard
+        report = diagnose(self.frame, unit="user_id", treatment="treatment", baseline="prior_active",
+                          strata="tier", outcome="retained")
+        self.assertEqual(report["metadata"]["version"], causalguard.__version__)
+        self.assertIn("CausalGuard " + causalguard.__version__, causalguard.render_brief(report))

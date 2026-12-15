@@ -1,5 +1,10 @@
 # Changelog
 
+## Fixes on main
+
+- The web workspace, offline page and Node replay now check standardized differences for the baseline, strata and selected pre-experiment features. An imbalance triggers review even when every stratum shows the same direction of effect.
+- Python reports, the wheel and the bundled examples now use the same package version.
+
 ## 0.7.0 — 2026-12-14
 
 - Compare four segment strategies on eight paired scenarios with 400 trials each. Show alert rates, Wilson intervals, recall and spill on the bilingual dashboard.
