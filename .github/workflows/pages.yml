@@ -43,11 +43,14 @@ jobs:
             exit 1
           fi
           git worktree add --detach "$RUNNER_TEMP/site" origin/gh-pages
-          rsync -a --delete --exclude=.git web/ "$RUNNER_TEMP/site/"
           cd "$RUNNER_TEMP/site"
+          # Use Git objects so equal-length edits with identical mtimes are published.
+          web_tree=$(git rev-parse "$GITHUB_SHA:web")
+          git read-tree --reset -u "$web_tree"
+          test "$(git write-tree)" = "$web_tree"
           touch .nojekyll
           echo "$GITHUB_SHA" > revision.txt
-          git add -A
+          git add -- .nojekyll revision.txt
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Publish web from $GITHUB_SHA"
             git push origin HEAD:gh-pages
