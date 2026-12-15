@@ -3,7 +3,7 @@ let planInputs={difference:'',traffic:''};
 function evidence(r){
  if(r.srm)return L('先核对两组的分流日志和数据缺失情况，修正数据后重新运行诊断。','Check assignment logs and missing records in each arm, then rerun the audit on corrected data.');
  if(!r.effects)return L('至少一组缺少估计所需的观测。先核对观察窗口和样本数。','An arm lacks observations. Check follow-up windows and sample counts.');
- if(r.baseline.flagged||r.strata?.reversal)return L('先核查人群构成和分配机制。即使总体样本比例正常，基线失衡或分层反转也会影响解释。','Review population composition and assignment. Baseline imbalance or a subgroup reversal needs attention even when the allocation test passes.');
+ if(imbalanceFlagged(r)||r.strata?.reversal)return L('先核查人群构成和分配机制。即使总体样本比例正常，基线失衡或分层反转也会影响解释。','Review population composition and assignment. Baseline imbalance or a subgroup reversal needs attention even when the allocation test passes.');
  if(r.sensitivity.undefined_deletions)return L('单个用户贡献了整组分母，请核查。','One unit supplies an entire denominator. Review concentration.');
  if(r.strata?.reversal===null)return L('部分分层缺少可比较数据。','Some strata lack comparable observations.');
  const [lo,hi]=r.effects.adjusted.ci;

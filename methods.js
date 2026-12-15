@@ -78,7 +78,7 @@ function jointDecision(r,data,c,s){
  }
  const bad=r.discovery.leaves.some(v=>v.status===(s.direction==='down'?'up':'down'));
  b.segment_warning=bad;
- b.status=b.guards.some(g=>g.status==='breach')?'breach':r.sensitivity.undefined_deletions||r.baseline?.flagged||r.strata?.reversal===null||r.strata?.reversal?'review':bad?'isolate':b.primary.status==='missed'?'missed':b.primary.status==='met'&&b.guards.every(g=>g.status==='within')?'met':b.primary.status==='unset'&&b.guards.every(g=>g.status==='within')?'unset':'uncertain';
+ b.status=b.guards.some(g=>g.status==='breach')?'breach':r.sensitivity.undefined_deletions||imbalanceFlagged(r)||r.strata?.reversal===null||r.strata?.reversal?'review':bad?'isolate':b.primary.status==='missed'?'missed':b.primary.status==='met'&&b.guards.every(g=>g.status==='within')?'met':b.primary.status==='unset'&&b.guards.every(g=>g.status==='within')?'unset':'uncertain';
  return b;
 }
 function review(data,c,p,s){
@@ -102,6 +102,7 @@ function review(data,c,p,s){
    if(r.strata){const crude=r.groups[1]-r.groups[0];for(const l of r.strata.levels){const arms=levels.get(l.label);l.effect=arms.every(g=>g.n&&g.d>0)?arms[1].y/arms[1].d-arms[0].y/arms[0].d:null}
      const ls=r.strata.levels,ok=ls.every(l=>l.effect!==null);r.strata.standardized=ok?ls.reduce((n,l)=>n+l.effect*(l.n[0]+l.n[1])/r.n,0):null;r.strata.reversal=ok?ls.length>1&&ls.every(l=>l.effect*crude<0):null}
  }
+ r.balance=covariateBalance(data,c,s.features,r.sizes);
  r.metric_type=s.den>=0?'ratio':'mean';
  r.testing=testPlan(r.n,p,s);
  infer(r,data,d,c,s);

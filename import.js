@@ -52,10 +52,17 @@ el('run').onclick=()=>{
  setup.guards=[...(setup.guard<0?[]:[{column:setup.guard,direction:setup.guardDirection,tolerance:setup.tolerance}]),...setup.more];
  setup.looks=setup.lookText.trim()?setup.lookText.trim().split(/[,，\s]+/).map(Number):null;
  const r=review(data,cols,p,setup);
- const verdict=r.srm?L("分流存在异常，暂停整体效应推断。","Allocation mismatch detected. Overall effect estimation is paused."):r.effects?L("分流检验通过，结合效应区间和基线平衡解释结果。","Allocation check passed. Interpret the effect interval alongside baseline balance."):L("组内样本不足，无法估计效应。","Insufficient observations per arm to estimate an effect.");
+ const verdict=r.srm?L("分流存在异常，暂停整体效应推断。","Allocation mismatch detected. Overall effect estimation is paused."):r.effects&&imbalanceFlagged(r)?L("实验前特征失衡，请先核查分组和数据完整性。","Pre-experiment imbalance detected. Check assignment and data completeness.") :r.effects?L("分流检验通过，结合效应区间和基线平衡解释结果。","Allocation check passed. Interpret the effect interval alongside baseline balance."):L("组内样本不足，无法估计效应。","Insufficient observations per arm to estimate an effect.");
  let html=card(L("诊断结论","Diagnostic summary"),'<p class="result-note">'+verdict+'</p><p class="next-step">'+evidence(r)+'</p>'+tbl([L("组别","Arm"),L("计划人数","Expected units"),L("实际人数","Observed units"),L("组内指标","Arm metric")],r.sizes.map((n,i)=>[i?L("实验组","Treatment"):L("对照组","Control"),fmt(r.n*(i?r.planned:1-r.planned)),fmt(n),fmt(r.groups?.[i])]))+L("<p>SRM p 值 ","<p>SRM p-value ")+fmt(r.p_value)+L(" · 核查阈值 0.001</p>"," · Review threshold 0.001</p>"));
  html+=testingView(r)+decisionView(r.business)+methodsView(r);
- if(r.baseline)html+=card(L("基线平衡","Baseline balance"),tbl([L("实验前指标","Baseline metric"),L("对照均值","Control mean"),L("实验均值","Treatment mean"),L("标准化均差","Standardized difference"),L("结论","Assessment")],[[data.head[cols.base],...r.baseline.means.map(fmt),fmt(r.baseline.smd),r.baseline.flagged?L("需要核查","Review"):L("阈值内","Within threshold")]]));
+ if(r.balance?.length){
+   const checks=r.balance.slice().sort((a,b)=>Number(b.flagged)-Number(a.flagged));
+   html+=card(L("协变量平衡","Covariate balance"),
+     '<p class="minor">'+L('逐项检查基线、分层和已选实验前特征。分类变量显示各组占比，标准化均差绝对值达到 0.1 或组内无变化但组间均值不同时提示核查。','Checks the baseline, strata and selected pre-experiment features. Categories show proportions. Review absolute standardized differences ≥ 0.1 or different means with no within-arm variation.')+'</p>'+
+     tbl([L("实验前特征","Covariate"),L("对照均值","Control mean"),L("实验均值","Treatment mean"),L("标准化均差","Standardized difference"),L("结论","Assessment")],
+      checks.slice(0,100).map(x=>[x.feature,...x.means.map(fmt),fmt(x.smd),x.flagged===null?'—':x.flagged?L("需要核查","Review"):L("阈值内","Within threshold")]))+
+     (checks.length>100?'<p>'+L('仅展示前 100 项。完整结果见 JSON。','First 100 checks shown. See JSON for the complete list.')+'</p>':''));
+ }
  if(r.effects){
  const e=r.effects;html+=card(L('效应区间与达标线','Effect intervals and decision threshold'),forestView(r,setup)+'<p class="minor">'+L('图中区间已按指标数和计划查看次数校正。','Intervals account for all outcomes and planned looks.')+'</p>');
  html+='<details class="card"><summary>'+L('查看效应数值与估计方法','Inspect effect estimates and methods')+'</summary>'+card(L("整体效应与 CUPED","Overall effect and CUPED"),L("<p class=\"sub\">指标 ","<p class=\"sub\">Metric ")+esc(r.metric)+L(" · 均差和区间沿用原始指标单位</p>"," · Differences and intervals use the original outcome units</p>")+tbl([L("方法","Method"),L("均差","Difference"),L("校正区间","Adjusted interval")],[[L("原始","Raw"),e.raw],['CUPED',e.adjusted]].map(([k,v])=>[k,fmt(v.effect),v.ci.map(fmt).join(L(" 至 "," to "))]))+L("<p>方差缩减 ","<p>Variance reduction ")+(e.saving===null?L("无法计算","Unavailable"):fmt(e.saving*100)+'%')+L("。",". ")+(e.hc2?L("调整估计使用 HC2 稳健标准误。","The adjusted estimate uses HC2 robust errors. "):L("基线无法用于稳健调整，保留原始均差。","Baseline adjustment is unavailable; the raw difference is retained. "))+L("主指标区间使用 t 分布近似。</p>","Primary intervals use a Student t approximation.</p>"))+'</details>';
